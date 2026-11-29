@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Crystal Core: Last Stand — Play in Browser</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800;900&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #0a0d10;
+        --bg-deep: #060809;
+        --panel: #151a1f;
+        --panel-2: #1b2129;
+        --ink: #eef6fa;
+        --ink-soft: #a7bcc7;
+        --line: #2b333c;
+        --cyan: #2fd8f7;
+        --cyan-bright: #54e3ff;
+        --cyan-ink: #8deffb;
+        --pink: #ff6fae;
+        --gold: #ffc44d;
+        --btn-ink: #04222e;
+        --green: #107c10;
+        --green-hover: #189a18;
+        --shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+        --hero-overlay: linear-gradient(100deg, rgba(3, 12, 24, 0.9) 0%, rgba(3, 12, 24, 0.6) 52%, rgba(3, 12, 24, 0.15) 100%);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #050c16;
+          --bg-deep: #081426;
+          --panel: #0b1a2c;
+          --panel-2: #0e2138;
+          --ink: #eaf7fc;
+          --ink-soft: #9dbfd1;
+          --line: #1d3a52;
+          --cyan: #2fd8f7;
+          --cyan-bright: #54e3ff;
+          --cyan-ink: #8deffb;
+          --pink: #ff6fae;
+          --gold: #ffc44d;
+          --btn-ink: #04222e;
+          --shadow: 0 12px 34px rgba(0, 0, 0, 0.5);
+          --hero-overlay: linear-gradient(100deg, rgba(3, 12, 24, 0.9) 0%, rgba(3, 12, 24, 0.6) 52%, rgba(3, 12, 24, 0.15) 100%);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Rubik", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      img { max-width: 100%; display: block; }
+      a { color: var(--cyan); }
+      button, a.btn { min-height: 44px; }
+      :focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+      section { padding: 56px 0 8px; }
+      .sec-head { max-width: 44em; margin-bottom: 26px; }
+      .sec-head h2 {
+        font-family: "Orbitron", "Rubik", sans-serif;
+        font-weight: 800;
+        font-size: clamp(1.55rem, 4.5vw, 2.2rem);
+        line-height: 1.15;
+        margin: 0 0 10px;
+      }
+      .sec-head p { color: var(--ink-soft); margin: 0; font-size: 1.05rem; }
+
+      /* ---------- Playable game ---------- */
+      .play-shell {
+        background: #04101f;
+        border: 2px solid var(--cyan);
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+      }
+      .play-topbar {
+        display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: space-between;
+        padding: 14px 16px;
+        background: #071a30; color: #eaf7fc;
+        border-bottom: 1px solid #1d3a52;
+      }
+      .play-topbar .hud { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .92rem; font-weight: 600; }
+      .play-topbar .hud b { font-family: "Orbitron", sans-serif; color: #fff; }
+      .play-topbar .hud .hp-crystal { color: #7deaff; }
+      .play-topbar .hud .hp-player { color: #7dffb0; }
+      .play-topbar .hud .wave-lbl { color: #ffd9ec; }
+      .play-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .gbtn {
+        font-family: "Orbitron", sans-serif; font-weight: 800; letter-spacing: .04em;
+        border-radius: 10px; padding: 10px 16px; min-height: 44px; cursor: pointer;
+        border: 2px solid transparent; font-size: .92rem;
+      }
+      .gbtn-start { background: #2fd8f7; color: #04222e; }
+      .gbtn-start:hover { background: #7deaff; }
+      .gbtn-ghost2 { background: transparent; color: #eaf7fc; border-color: #2a4d6a; }
+      .gbtn-ghost2:hover { border-color: #54e3ff; }
+      .canvas-wrap { position: relative; background: #030a14; }
+      .canvas-wrap canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; touch-action: none; cursor: crosshair; }
+      .game-overlay {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        text-align: center; padding: 20px; background: rgba(2,10,20,.72); color: #eaf7fc;
+      }
+      .game-overlay[hidden] { display: none; }
+      .game-overlay .box { max-width: 520px; }
+      .game-overlay h3 { font-family: "Orbitron", sans-serif; font-size: clamp(1.5rem,5vw,2.2rem); margin: 0 0 10px; color: #fff; }
+      .game-overlay h3 span { color: #3fe0ff; }
+      .game-overlay p { color: #cfeaf4; margin: 0 0 18px; }
+      .game-overlay .big-score { font-family: "Orbitron", sans-serif; font-size: 1.1rem; color: #ffd9ec; margin-bottom: 16px; }
+      .play-help {
+        display: grid; grid-template-columns: repeat(3,1fr); gap: 0;
+        background: var(--panel); border-top: 1px solid var(--line);
+      }
+      .play-help div { padding: 16px 18px; border-right: 1px solid var(--line); }
+      .play-help div:last-child { border-right: none; }
+      .play-help strong { display: block; font-size: .95rem; margin-bottom: 4px; }
+      .play-help span { color: var(--ink-soft); font-size: .92rem; line-height: 1.45; display: block; }
+      .play-help kbd {
+        font-family: inherit; font-weight: 700; font-size: .82rem;
+        background: var(--bg-deep); border: 1px solid var(--line); border-bottom-width: 2px;
+        padding: 1px 6px; border-radius: 6px; white-space: nowrap;
+      }
+      @media (max-width: 760px) {
+        .play-help { grid-template-columns: 1fr; }
+        .play-help div { border-right: none; border-bottom: 1px solid var(--line); }
+        .play-help div:last-child { border-bottom: none; }
+        .play-topbar { justify-content: center; text-align: center; }
+        .play-actions { justify-content: center; }
+      }
+
+
+      /* ---------- This page ---------- */
+      body { padding-bottom: 8px; }
+      .page-foot {
+        margin-top: 56px; border-top: 1px solid var(--line);
+        padding: 26px 0 34px; color: var(--ink-soft); font-size: 0.95rem;
+        display: flex; flex-wrap: wrap; gap: 8px 28px; justify-content: space-between; align-items: center;
+      }
+      .page-foot .brand { font-family: "Orbitron", sans-serif; font-weight: 800; color: var(--ink); letter-spacing: 0.05em; }
+      .gbtn-start { background: var(--green); color: #fff; }
+      .gbtn-start:hover { background: var(--green-hover); }
+      /* Keep the start overlay inside the arena on small screens */
+      @media (max-width: 560px) {
+        .game-overlay { padding: 12px; overflow-y: auto; }
+        .game-overlay h3 { font-size: 1.25rem; margin-bottom: 6px; }
+        .game-overlay p { font-size: 0.88rem; line-height: 1.4; margin-bottom: 12px; }
+        .game-overlay .big-score { font-size: 0.95rem; margin-bottom: 10px; }
+        .game-overlay .gbtn-start { padding: 11px 22px !important; font-size: 0.95rem !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section id="play">
+        <div class="sec-head">
+          <h2>Play Crystal Core: Last Stand</h2>
+          <p>Right here, right now. Defend the glowing Crystal Core in the center. Enemies rush it from every side — blast them before they smash it. How many waves can you survive?</p>
+        </div>
+
+        <div class="play-shell" id="playShell">
+          <div class="play-topbar">
+            <div class="hud" aria-live="polite">
+              <span class="wave-lbl">WAVE <b id="hudWave">1</b></span>
+              <span class="hp-crystal">◆ CORE <b id="hudCore">100</b></span>
+              <span class="hp-player">♥ YOU <b id="hudPlayer">100</b></span>
+              <span>★ SCORE <b id="hudScore">0</b></span>
+              <span>ENEMIES <b id="hudLeft">0</b></span>
+            </div>
+            <div class="play-actions">
+              <button class="gbtn gbtn-start" type="button" id="btnStart">▶ START</button>
+              <button class="gbtn gbtn-ghost2" type="button" id="btnPause">Pause</button>
+              <button class="gbtn gbtn-ghost2" type="button" id="btnRestart">Restart</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="gameCanvas" width="960" height="600" tabindex="0" aria-label="Crystal Core playable game arena. Use WASD or arrow keys to move, your hero shoots automatically. On touch screens, drag to move."></canvas>
+            <div class="game-overlay" id="gameOverlay">
+              <div class="box">
+                <h3 id="overlayTitle">Crystal Core: <span>Last Stand</span></h3>
+                <p id="overlayText">The Core is in the middle. Enemies are coming in waves to destroy it. Move with WASD / arrow keys or drag on touch — you shoot automatically at the nearest enemy. Press SHIFT or double-tap to dash. Don't let the Core hit zero!</p>
+                <div class="big-score" id="overlayScore" hidden></div>
+                <button class="gbtn gbtn-start" type="button" id="btnOverlayStart" style="font-size:1.05rem; padding:14px 30px;">▶ START DEFENDING</button>
+              </div>
+            </div>
+          </div>
+          <div class="play-help">
+            <div><strong>🖥️ Computer</strong><span><kbd>W A S D</kbd> or <kbd>← ↑ ↓ →</kbd> to move · <kbd>Shift</kbd> to dash · You auto-shoot the nearest enemy</span></div>
+            <div><strong>📱 Phone / tablet</strong><span>Drag anywhere on the arena to move — your hero follows your finger and auto-shoots. Quick double-tap to dash.</span></div>
+            <div><strong>🏆 How to win</strong><span>Clear each wave to advance. You heal a little between waves and the Core repairs +15. Tanks are slow but tough, speedsters are fast — stop them all!</span></div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="page-foot">
+        <span class="brand">CRYSTAL CORE: LAST STAND</span>
+        <span>Also on Roblox: <a href="https://www.roblox.com/games/7265881317" target="_blank" rel="noopener">Crystal Core by @MIGameKing</a></span>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var canvas = document.getElementById("gameCanvas");
+        var ctx = canvas.getContext("2d");
+        var W = 960, H = 600;
+        var CX = W / 2, CY = H / 2;
+
+        var hudWave = document.getElementById("hudWave");
+        var hudCore = document.getElementById("hudCore");
+        var hudPlayer = document.getElementById("hudPlayer");
+        var hudScore = document.getElementById("hudScore");
+        var hudLeft = document.getElementById("hudLeft");
+        var overlay = document.getElementById("gameOverlay");
+        var overlayTitle = document.getElementById("overlayTitle");
+        var overlayText = document.getElementById("overlayText");
+        var overlayScore = document.getElementById("overlayScore");
+        var btnStart = document.getElementById("btnStart");
+        var btnPause = document.getElementById("btnPause");
+        var btnRestart = document.getElementById("btnRestart");
+        var btnOverlayStart = document.getElementById("btnOverlayStart");
+
+        var mode = "idle"; // idle | playing | between | paused | over
+        var pausedFrom = "playing";
+        var wave = 1, score = 0, kills = 0;
+        var coreHP = 100, coreMax = 100;
+        var player = null;
+        var enemies = [], bullets = [], particles = [], floaters = [];
+        var toSpawn = 0, spawnTimer = 0, spawnInterval = 0.9;
+        var betweenTimer = 0, fireTimer = 0, time = 0, shake = 0;
+        var bestWave = 0, bestScore = 0;
+        var keys = {};
+        var pointer = { active: false, x: CX, y: CY, id: null, lastTap: 0 };
+        var lastTs = 0, rafId = null;
+
+        function newPlayer() {
+          return { x: CX, y: CY + 110, r: 15, hp: 100, max: 100, speed: 265, angle: -Math.PI / 2, dashCD: 0, dashT: 0, invuln: 0, flash: 0 };
+        }
+        player = newPlayer();
+
+        function waveComp(n) {
+          return 5 + n * 3; // total enemies this wave
+        }
+        function resetGame() {
+          wave = 1; score = 0; kills = 0;
+          coreHP = coreMax; player = newPlayer();
+          enemies = []; bullets = []; particles = []; floaters = [];
+          startWave();
+          mode = "playing";
+          btnPause.textContent = "Pause";
+          window.__crystalPlaying = true;
+          hideOverlay();
+          updateHUD();
+        }
+        function startWave() {
+          toSpawn = waveComp(wave);
+          spawnTimer = 0.4;
+          spawnInterval = Math.max(0.38, 1.05 - wave * 0.07);
+          addFloater(CX, CY - 90, "WAVE " + wave, "#ffffff", 26);
+        }
+        function spawnEnemy() {
+          var side = Math.floor(Math.random() * 4);
+          var x, y, m = 30;
+          if (side === 0) { x = Math.random() * W; y = -m; }
+          else if (side === 1) { x = W + m; y = Math.random() * H; }
+          else if (side === 2) { x = Math.random() * W; y = H + m; }
+          else { x = -m; y = Math.random() * H; }
+          var roll = Math.random();
+          var type = "grunt";
+          if (wave >= 2 && roll < 0.22) type = "fast";
+          if (wave >= 3 && roll > 0.86) type = "tank";
+          var e;
+          var hpScale = 1 + (wave - 1) * 0.16;
+          if (type === "fast") e = { type: type, x: x, y: y, r: 11, hp: 26 * hpScale, max: 26 * hpScale, speed: 108 + wave * 3, dmg: 6, score: 15, color: "#ff9f2e", atkT: 0 };
+          else if (type === "tank") e = { type: type, x: x, y: y, r: 23, hp: 150 * hpScale, max: 150 * hpScale, speed: 36 + wave, dmg: 16, score: 40, color: "#b06bff", atkT: 0 };
+          else e = { type: type, x: x, y: y, r: 14, hp: 44 * hpScale, max: 44 * hpScale, speed: 58 + wave * 2.2, dmg: 9, score: 10, color: "#ff5a7a", atkT: 0 };
+          e.flash = 0; e.wob = Math.random() * Math.PI * 2;
+          enemies.push(e);
+        }
+        function addFloater(x, y, text, color, size) {
+          floaters.push({ x: x, y: y, text: text, color: color || "#fff", size: size || 15, life: 1.4, t: 0 });
+        }
+        function burst(x, y, color, n) {
+          for (var i = 0; i < n; i++) {
+            var a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 200;
+            particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.45 + Math.random() * 0.35, t: 0, color: color, r: 2 + Math.random() * 3 });
+          }
+        }
+        function dist(ax, ay, bx, by) { var dx = ax - bx, dy = ay - by; return Math.sqrt(dx * dx + dy * dy); }
+
+        function tryDash() {
+          if (!player || player.dashCD > 0 || mode !== "playing") return;
+          player.dashCD = 2.1; player.dashT = 0.18; player.invuln = Math.max(player.invuln, 0.22);
+          burst(player.x, player.y, "#54e3ff", 10);
+        }
+
+        function damageCore(amount) {
+          coreHP -= amount; shake = Math.max(shake, 5);
+          burst(CX, CY, "#54e3ff", 6);
+          if (coreHP <= 0) { coreHP = 0; gameOver("The Crystal Core was destroyed on Wave " + wave + "."); }
+        }
+        function damagePlayer(amount) {
+          if (player.invuln > 0 || player.dashT > 0) return;
+          player.hp -= amount; player.flash = 0.15; shake = Math.max(shake, 3);
+          if (player.hp <= 0) { player.hp = 0; gameOver("Your defender fell on Wave " + wave + " — the Core couldn't hold without you."); }
+        }
+        function gameOver(reason) {
+          mode = "over";
+          window.__crystalPlaying = false;
+          bestWave = Math.max(bestWave, wave); bestScore = Math.max(bestScore, score);
+          burst(CX, CY, "#ff5a7a", 40); burst(player.x, player.y, "#7dffb0", 24);
+          overlayTitle.innerHTML = "Game <span>Over</span>";
+          overlayText.textContent = reason + " Tap below to try again — every run you learn the waves a little better.";
+          overlayScore.hidden = false;
+          overlayScore.textContent = "SCORE " + score + "  ·  WAVE " + wave + "  ·  KILLS " + kills + "  ·  BEST " + bestScore;
+          btnOverlayStart.textContent = "↻ PLAY AGAIN";
+          overlay.hidden = false;
+          updateHUD();
+        }
+        function hideOverlay() { overlay.hidden = true; }
+
+        function updateHUD() {
+          hudWave.textContent = wave;
+          hudCore.textContent = Math.ceil(coreHP);
+          hudPlayer.textContent = Math.ceil(player.hp);
+          hudScore.textContent = score;
+          hudLeft.textContent = enemies.length + toSpawn;
+        }
+
+        /* ---------- Update ---------- */
+        function update(dt) {
+          time += dt;
+          if (shake > 0) shake = Math.max(0, shake - dt * 14);
+          // particles & floaters always animate
+          for (var i = particles.length - 1; i >= 0; i--) { var p = particles[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; if (p.t >= p.life) particles.splice(i, 1); }
+          for (var j = floaters.length - 1; j >= 0; j--) { var f = floaters[j]; f.t += dt; f.y -= 26 * dt; if (f.t >= f.life) floaters.splice(j, 1); }
+          if (mode !== "playing" && mode !== "between") return;
+
+          if (player.dashCD > 0) player.dashCD -= dt;
+          if (player.dashT > 0) player.dashT -= dt;
+          if (player.invuln > 0) player.invuln -= dt;
+          if (player.flash > 0) player.flash -= dt;
+
+          if (mode === "between") {
+            betweenTimer -= dt;
+            if (betweenTimer <= 0) { wave++; startWave(); mode = "playing"; }
+            updateHUD(); return;
+          }
+
+          // spawning
+          if (toSpawn > 0) {
+            spawnTimer -= dt;
+            if (spawnTimer <= 0) { spawnEnemy(); toSpawn--; spawnTimer = spawnInterval * (0.7 + Math.random() * 0.6); }
+          }
+
+          // movement input
+          var mx = 0, my = 0;
+          if (keys["arrowleft"] || keys["a"]) mx -= 1;
+          if (keys["arrowright"] || keys["d"]) mx += 1;
+          if (keys["arrowup"] || keys["w"]) my -= 1;
+          if (keys["arrowdown"] || keys["s"]) my += 1;
+          if (pointer.active) {
+            var pdx = pointer.x - player.x, pdy = pointer.y - player.y;
+            var pd = Math.sqrt(pdx * pdx + pdy * pdy);
+            if (pd > 14) { mx = pdx / pd; my = pdy / pd; }
+            else { mx = 0; my = 0; }
+          }
+          var ml = Math.sqrt(mx * mx + my * my);
+          if (ml > 0) {
+            mx /= ml; my /= ml;
+            player.angle = Math.atan2(my, mx);
+            var spd = player.speed * (player.dashT > 0 ? 3.1 : 1);
+            player.x += mx * spd * dt; player.y += my * spd * dt;
+            // keep out of the core crystal
+            var cd = dist(player.x, player.y, CX, CY);
+            if (cd < 52) { var ca = Math.atan2(player.y - CY, player.x - CX); player.x = CX + Math.cos(ca) * 52; player.y = CY + Math.sin(ca) * 52; }
+            player.x = Math.max(player.r, Math.min(W - player.r, player.x));
+            player.y = Math.max(player.r, Math.min(H - player.r, player.y));
+          }
+
+          // auto-shoot nearest
+          fireTimer -= dt;
+          var target = null, bestD = 470;
+          for (var e1 = 0; e1 < enemies.length; e1++) { var d1 = dist(player.x, player.y, enemies[e1].x, enemies[e1].y); if (d1 < bestD) { bestD = d1; target = enemies[e1]; } }
+          if (target) player.angle = Math.atan2(target.y - player.y, target.x - player.x);
+          if (target && fireTimer <= 0) {
+            fireTimer = 0.21;
+            var ba = Math.atan2(target.y - player.y, target.x - player.x);
+            bullets.push({ x: player.x + Math.cos(ba) * 18, y: player.y + Math.sin(ba) * 18, vx: Math.cos(ba) * 580, vy: Math.sin(ba) * 580, r: 5 });
+          }
+
+          // bullets
+          for (var b = bullets.length - 1; b >= 0; b--) {
+            var bl = bullets[b]; bl.x += bl.vx * dt; bl.y += bl.vy * dt;
+            var hit = false;
+            if (bl.x < -20 || bl.x > W + 20 || bl.y < -20 || bl.y > H + 20) { bullets.splice(b, 1); continue; }
+            for (var e2 = enemies.length - 1; e2 >= 0; e2--) {
+              var en = enemies[e2];
+              if (dist(bl.x, bl.y, en.x, en.y) < en.r + bl.r) {
+                en.hp -= 24; en.flash = 0.08; hit = true;
+                if (en.hp <= 0) {
+                  score += en.score; kills++;
+                  burst(en.x, en.y, en.color, en.type === "tank" ? 26 : 14);
+                  addFloater(en.x, en.y - 16, "+" + en.score, "#ffe27a", 14);
+                  enemies.splice(e2, 1);
+                }
+                break;
+              }
+            }
+            if (hit) bullets.splice(b, 1);
+          }
+
+          // enemies
+          for (var e3 = enemies.length - 1; e3 >= 0; e3--) {
+            var em = enemies[e3];
+            if (em.flash > 0) em.flash -= dt;
+            em.wob += dt * 5;
+            var dc = dist(em.x, em.y, CX, CY);
+            var stopD = 34 + em.r;
+            if (dc > stopD) {
+              var ea = Math.atan2(CY - em.y, CX - em.x);
+              em.x += Math.cos(ea) * em.speed * dt;
+              em.y += Math.sin(ea) * em.speed * dt;
+            } else {
+              em.atkT -= dt;
+              if (em.atkT <= 0) { em.atkT = 0.65; damageCore(em.dmg); if (mode === "over") return; }
+            }
+            // bump player
+            if (dist(em.x, em.y, player.x, player.y) < em.r + player.r) {
+              damagePlayer(em.type === "tank" ? 14 : 9);
+              var pa = Math.atan2(em.y - player.y, em.x - player.x);
+              em.x += Math.cos(pa) * 22; em.y += Math.sin(pa) * 22;
+              if (mode === "over") return;
+            }
+          }
+
+          // wave clear?
+          if (toSpawn === 0 && enemies.length === 0 && mode === "playing") {
+            var bonus = 50 + wave * 10; score += bonus;
+            coreHP = Math.min(coreMax, coreHP + 15);
+            player.hp = Math.min(player.max, player.hp + 25);
+            addFloater(CX, CY - 110, "WAVE CLEAR! +" + bonus, "#7dffb0", 22);
+            mode = "between"; betweenTimer = 3;
+          }
+          updateHUD();
+        }
+
+        /* ---------- Draw ---------- */
+        function draw() {
+          ctx.save();
+          ctx.clearRect(0, 0, W, H);
+          if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+          // bg
+          var grad = ctx.createRadialGradient(CX, CY, 60, CX, CY, 560);
+          grad.addColorStop(0, "#0d2f4d"); grad.addColorStop(0.55, "#071a30"); grad.addColorStop(1, "#030a14");
+          ctx.fillStyle = grad; ctx.fillRect(-10, -10, W + 20, H + 20);
+          // grid
+          ctx.strokeStyle = "rgba(84,227,255,0.07)"; ctx.lineWidth = 1;
+          for (var gx = 0; gx <= W; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke(); }
+          for (var gy = 0; gy <= H; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke(); }
+          // range ring
+          ctx.beginPath(); ctx.arc(CX, CY, 120, 0, Math.PI * 2); ctx.strokeStyle = "rgba(84,227,255,0.14)"; ctx.setLineDash([8, 10]); ctx.stroke(); ctx.setLineDash([]);
+
+          // crystal core
+          var pulse = 1 + Math.sin(time * 3) * 0.06;
+          var glow = ctx.createRadialGradient(CX, CY, 4, CX, CY, 74 * pulse);
+          glow.addColorStop(0, "rgba(84,227,255,0.55)"); glow.addColorStop(1, "rgba(84,227,255,0)");
+          ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(CX, CY, 74 * pulse, 0, Math.PI * 2); ctx.fill();
+          ctx.save(); ctx.translate(CX, CY); ctx.rotate(Math.sin(time * 0.9) * 0.12); ctx.scale(pulse, pulse);
+          ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(21, -8); ctx.lineTo(14, 30); ctx.lineTo(-14, 30); ctx.lineTo(-21, -8); ctx.closePath();
+          var cg = ctx.createLinearGradient(0, -34, 0, 30); cg.addColorStop(0, "#bffcff"); cg.addColorStop(0.5, "#2fd8f7"); cg.addColorStop(1, "#087ea6");
+          ctx.fillStyle = cg; ctx.fill(); ctx.strokeStyle = "#dffcff"; ctx.lineWidth = 2; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(0, 30); ctx.moveTo(-21, -8); ctx.lineTo(21, -8); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1; ctx.stroke();
+          ctx.restore();
+          // core HP ring
+          ctx.beginPath(); ctx.arc(CX, CY, 46, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, coreHP / coreMax));
+          ctx.strokeStyle = coreHP > 30 ? "#3dff7c" : "#ff5a7a"; ctx.lineWidth = 5; ctx.stroke();
+
+          // bullets
+          for (var b2 = 0; b2 < bullets.length; b2++) { var bb = bullets[b2]; ctx.beginPath(); ctx.arc(bb.x, bb.y, bb.r, 0, Math.PI * 2); ctx.fillStyle = "#ffe27a"; ctx.shadowColor = "#ffc44d"; ctx.shadowBlur = 10; ctx.fill(); ctx.shadowBlur = 0; }
+
+          // enemies
+          for (var e4 = 0; e4 < enemies.length; e4++) {
+            var en2 = enemies[e4];
+            ctx.save(); ctx.translate(en2.x, en2.y + Math.sin(en2.wob) * 1.5);
+            ctx.beginPath(); ctx.arc(0, 0, en2.r, 0, Math.PI * 2);
+            ctx.fillStyle = en2.flash > 0 ? "#ffffff" : en2.color; ctx.fill();
+            ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 2; ctx.stroke();
+            // eyes toward core
+            var ea2 = Math.atan2(CY - en2.y, CX - en2.x);
+            var ex = Math.cos(ea2) * en2.r * 0.35, ey = Math.sin(ea2) * en2.r * 0.35;
+            ctx.beginPath(); ctx.arc(ex - 4, ey, 3, 0, Math.PI * 2); ctx.arc(ex + 4, ey, 3, 0, Math.PI * 2); ctx.fillStyle = "#14060d"; ctx.fill();
+            ctx.restore();
+            if (en2.hp < en2.max) {
+              ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(en2.x - en2.r, en2.y - en2.r - 10, en2.r * 2, 5);
+              ctx.fillStyle = "#3dff7c"; ctx.fillRect(en2.x - en2.r, en2.y - en2.r - 10, en2.r * 2 * Math.max(0, en2.hp / en2.max), 5);
+            }
+          }
+
+          // player
+          if (mode !== "over") {
+            ctx.save(); ctx.translate(player.x, player.y);
+            if (player.dashT > 0) { ctx.beginPath(); ctx.arc(0, 0, player.r + 9, 0, Math.PI * 2); ctx.strokeStyle = "rgba(84,227,255,0.7)"; ctx.lineWidth = 3; ctx.stroke(); }
+            ctx.rotate(player.angle);
+            ctx.beginPath(); ctx.moveTo(20, 0); ctx.lineTo(-12, -12); ctx.lineTo(-7, 0); ctx.lineTo(-12, 12); ctx.closePath();
+            ctx.fillStyle = player.flash > 0 ? "#ffffff" : "#22c55e"; ctx.fill(); ctx.strokeStyle = "#dcfce7"; ctx.lineWidth = 2; ctx.stroke();
+            ctx.beginPath(); ctx.arc(2, 0, 6, 0, Math.PI * 2); ctx.fillStyle = "#eafff1"; ctx.fill();
+            ctx.restore();
+            // player HP bar
+            ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(player.x - 22, player.y - 32, 44, 6);
+            ctx.fillStyle = "#3dff7c"; ctx.fillRect(player.x - 22, player.y - 32, 44 * Math.max(0, player.hp / player.max), 6);
+            // dash cooldown pip
+            if (player.dashCD > 0) { ctx.fillStyle = "rgba(255,255,255,0.75)"; ctx.font = "700 11px Rubik, sans-serif"; ctx.textAlign = "center"; ctx.fillText("DASH " + player.dashCD.toFixed(1), player.x, player.y + 34); }
+          }
+
+          // particles
+          for (var p2 = 0; p2 < particles.length; p2++) { var pp = particles[p2]; ctx.globalAlpha = 1 - pp.t / pp.life; ctx.beginPath(); ctx.arc(pp.x, pp.y, pp.r, 0, Math.PI * 2); ctx.fillStyle = pp.color; ctx.fill(); }
+          ctx.globalAlpha = 1;
+          // floaters
+          ctx.textAlign = "center";
+          for (var f2 = 0; f2 < floaters.length; f2++) { var ff = floaters[f2]; ctx.globalAlpha = 1 - ff.t / ff.life; ctx.font = "800 " + ff.size + "px Orbitron, Rubik, sans-serif"; ctx.fillStyle = ff.color; ctx.fillText(ff.text, ff.x, ff.y); }
+          ctx.globalAlpha = 1;
+
+          // between-waves banner
+          if (mode === "between") {
+            ctx.fillStyle = "rgba(2,10,20,0.45)"; ctx.fillRect(0, H / 2 - 64, W, 128);
+            ctx.fillStyle = "#ffffff"; ctx.font = "900 34px Orbitron, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("WAVE " + wave + " CLEAR!", CX, H / 2 - 6);
+            ctx.fillStyle = "#7deaff"; ctx.font = "700 19px Rubik, sans-serif";
+            ctx.fillText("Next wave in " + Math.ceil(betweenTimer) + "… Core +15 · You +25 HP", CX, H / 2 + 30);
+          }
+          if (mode === "paused") {
+            ctx.fillStyle = "rgba(2,10,20,0.55)"; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = "#ffffff"; ctx.font = "900 36px Orbitron, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("PAUSED", CX, H / 2);
+          }
+          // pointer indicator
+          if (pointer.active && (mode === "playing")) {
+            ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 16, 0, Math.PI * 2); ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 2; ctx.stroke();
+            ctx.beginPath(); ctx.arc(pointer.x, pointer.y, 4, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,0.8)"; ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        function loop(ts) {
+          if (!lastTs) lastTs = ts;
+          var dt = Math.min(0.033, (ts - lastTs) / 1000); lastTs = ts;
+          update(dt); draw();
+          rafId = requestAnimationFrame(loop);
+        }
+        rafId = requestAnimationFrame(loop);
+
+        /* ---------- Controls ---------- */
+        function startOrRestart() {
+          resetGame();
+          canvas.focus({ preventScroll: true });
+        }
+        btnStart.addEventListener("click", startOrRestart);
+        btnRestart.addEventListener("click", startOrRestart);
+        btnOverlayStart.addEventListener("click", startOrRestart);
+        btnPause.addEventListener("click", function () {
+          if (mode === "playing" || mode === "between") { pausedFrom = mode; mode = "paused"; btnPause.textContent = "Resume"; window.__crystalPlaying = false; }
+          else if (mode === "paused") { mode = pausedFrom; btnPause.textContent = "Pause"; window.__crystalPlaying = true; canvas.focus({ preventScroll: true }); }
+        });
+
+        document.addEventListener("keydown", function (e) {
+          var k = e.key.toLowerCase();
+          if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].indexOf(k) !== -1 && (mode === "playing" || mode === "between")) e.preventDefault();
+          keys[k] = true;
+          if ((k === "shift") && mode === "playing") tryDash();
+          if (k === "p" && (mode === "playing" || mode === "paused")) btnPause.click();
+          if (k === "enter" && (mode === "idle" || mode === "over")) startOrRestart();
+        });
+        document.addEventListener("keyup", function (e) { keys[e.key.toLowerCase()] = false; });
+
+        function canvasPos(evt) {
+          var r = canvas.getBoundingClientRect();
+          return { x: (evt.clientX - r.left) * (W / r.width), y: (evt.clientY - r.top) * (H / r.height) };
+        }
+        canvas.addEventListener("pointerdown", function (e) {
+          var now = performance.now();
+          if (now - pointer.lastTap < 300) tryDash();
+          pointer.lastTap = now;
+          var pos = canvasPos(e); pointer.active = true; pointer.x = pos.x; pointer.y = pos.y; pointer.id = e.pointerId;
+          canvas.setPointerCapture(e.pointerId);
+          if (mode === "idle") startOrRestart();
+        });
+        canvas.addEventListener("pointermove", function (e) {
+          if (!pointer.active || e.pointerId !== pointer.id) return;
+          var pos = canvasPos(e); pointer.x = pos.x; pointer.y = pos.y;
+        });
+        function endPointer(e) { if (e.pointerId === pointer.id) { pointer.active = false; pointer.id = null; } }
+        canvas.addEventListener("pointerup", endPointer);
+        canvas.addEventListener("pointercancel", endPointer);
+
+        updateHUD();
+        draw();
+      })();
+    </script>
+  </body>
+</html>
