@@ -374,7 +374,35 @@
         var nCoins = 2 + level, nTraps = 1 + level;
         var coins = [], traps = [], k;
         for (k=0;k<nCoins && k<cells.length;k++) coins.push(cells[k]);
-        for (k=0;k<nTraps && nCoins+k<cells.length;k++) traps.push(cells[nCoins+k]);
+        // A trap must never sit on the ONLY path to a coin or the exit:
+        // stepping on one always costs a heart and sends the Runner back to
+        // the start, so a blocking trap would make the level impossible.
+        // Keep a trap only if every coin and the exit stay reachable with
+        // all placed traps treated as walls — there is always a way around.
+        function reachableWith(blocked){
+          var seen = {}, q = [start], head = 0;
+          seen[start[0] + "," + start[1]] = true;
+          while (head < q.length){
+            var c = q[head++], cx = c[0], cy = c[1];
+            var nb = [[1,0],[-1,0],[0,1],[0,-1]];
+            for (var i=0;i<4;i++){
+              var nx = cx + nb[i][0], ny = cy + nb[i][1];
+              if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+              var key = nx + "," + ny;
+              if (seen[key] || blocked[key] || grid[ny][nx] === 1) continue;
+              seen[key] = true; q.push([nx, ny]);
+            }
+          }
+          for (var gi=0; gi<coins.length; gi++) if (!seen[coins[gi][0] + "," + coins[gi][1]]) return false;
+          return !!seen[exit[0] + "," + exit[1]];
+        }
+        var blockedTraps = {};
+        for (k=nCoins; k<cells.length && traps.length<nTraps; k++){
+          var cand = cells[k], ckey = cand[0] + "," + cand[1];
+          blockedTraps[ckey] = true;
+          if (reachableWith(blockedTraps)) traps.push(cand);
+          else delete blockedTraps[ckey];
+        }
         return { level:level, cols:cols, rows:rows, grid:grid, start:start, exit:exit, coins:coins, traps:traps,
                  timeLimit: 75 + level*10 };
       }
