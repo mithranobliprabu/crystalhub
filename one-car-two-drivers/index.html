@@ -1,0 +1,1431 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>One Car, Two Drivers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #eef1f4;
+        --panel: #ffffff;
+        --panel-2: #e3e8ed;
+        --ink: #17202a;
+        --ink-soft: #4a5a68;
+        --line: #c9d3dc;
+        --accent: #ff7a1a;
+        --accent-dark: #d95f06;
+        --gold: #ffc61a;
+        --gas: #1db954;
+        --gas-dark: #128a3e;
+        --brake: #e63946;
+        --brake-dark: #b91f2d;
+        --boost: #ffb703;
+        --boost-dark: #cc8a00;
+        --stage: #141a20;
+        --hud-bg: #1c242e;
+        --hud-ink: #f5f2ea;
+        --shadow: 0 10px 30px rgba(20, 30, 40, .18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0d1117;
+          --panel: #171e27;
+          --panel-2: #212b37;
+          --ink: #f2efe8;
+          --ink-soft: #a7b4c0;
+          --line: #2e3b48;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Nunito", system-ui, -apple-system, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+        overscroll-behavior: none;
+      }
+      button { font-family: inherit; cursor: pointer; min-height: 2.75rem; }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 14px 14px 28px; }
+
+      /* ---------- HUD ---------- */
+      .hud {
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch;
+        background: var(--hud-bg); color: var(--hud-ink);
+        border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow);
+      }
+      .hud .stat {
+        flex: 1 1 0; min-width: 74px; text-align: center;
+        background: rgba(255,255,255,.06); border-radius: 10px; padding: 6px 4px;
+      }
+      .hud .stat .lab { font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .65; }
+      .hud .stat .val { font-family: "Bungee", sans-serif; font-size: 1.25rem; line-height: 1.15; }
+      .hud .stat .val small { font-size: .8rem; opacity: .7; }
+      .boostbar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.15); margin-top: 5px; overflow: hidden; }
+      .boostbar > div { height: 100%; width: 60%; background: var(--gold); border-radius: 99px; transition: width .12s linear; }
+      .hud .tools { display: flex; gap: 8px; align-items: center; }
+      .tool-btn {
+        border: 2px solid rgba(255,255,255,.25); background: transparent; color: var(--hud-ink);
+        border-radius: 10px; font-weight: 800; font-size: .85rem; padding: 6px 12px; min-height: 2.75rem;
+      }
+      .tool-btn:active { transform: scale(.96); }
+
+      /* ---------- Shout banner ---------- */
+      .shout {
+        margin-top: 10px; min-height: 54px; border-radius: 12px;
+        display: flex; align-items: center; justify-content: center; text-align: center;
+        font-family: "Bungee", sans-serif; font-size: clamp(1.05rem, 4.5vw, 1.6rem);
+        background: var(--panel); color: var(--ink-soft); border: 2px dashed var(--line);
+        padding: 8px 12px; transition: background .15s, color .15s, border-color .15s;
+      }
+      .shout.hot { background: var(--accent); color: #fff; border: 2px solid var(--accent-dark); animation: shoutpop .3s ease; }
+      .shout.boost { background: var(--gold); color: #3a2a00; border: 2px solid var(--boost-dark); animation: shoutpop .3s ease; }
+      .shout.warn { background: var(--brake); color: #fff; border: 2px solid var(--brake-dark); animation: shoutpop .3s ease; }
+      @keyframes shoutpop { 0% { transform: scale(.94); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+      @media (prefers-reduced-motion: reduce) { .shout.hot, .shout.boost, .shout.warn { animation: none; } }
+
+      /* ---------- Stage ---------- */
+      .stage {
+        position: relative; margin-top: 10px; border-radius: 16px; overflow: hidden;
+        background: var(--stage); box-shadow: var(--shadow);
+        aspect-ratio: 3 / 2; touch-action: none; user-select: none; -webkit-user-select: none;
+      }
+      canvas { display: block; width: 100%; height: 100%; }
+      .overlay {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; text-align: center;
+        background: rgba(13, 17, 23, .82); color: #f5f2ea; padding: 18px; overflow-y: auto;
+      }
+      /* Center when content is short; top-align and scroll when it is tall. */
+      .overlay > :first-child { margin-top: auto; }
+      .overlay > :last-child { margin-bottom: auto; }
+      .overlay.hidden { display: none; }
+      .overlay h1 {
+        font-family: "Bungee", sans-serif; font-size: clamp(1.6rem, 6vw, 2.6rem);
+        margin: 0 0 4px; line-height: 1.05; color: #fff;
+      }
+      .overlay h1 .o { color: var(--accent); }
+      .overlay h1 .y { color: var(--gold); }
+      .overlay p { margin: 6px 0; font-size: clamp(.92rem, 3.4vw, 1.05rem); font-weight: 700; color: #d7dde3; max-width: 34em; }
+      .checker {
+        height: 12px; width: min(320px, 70%); margin: 6px auto 2px; border-radius: 3px;
+        background:
+          repeating-conic-gradient(#f5f2ea 0% 25%, #14181d 0% 50%) 0 0 / 28px 28px;
+        border: 2px solid rgba(255,255,255,.35);
+      }
+      .jobs { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 8px 0 2px; width: 100%; }
+      .job {
+        flex: 1 1 200px; max-width: 300px; border-radius: 14px; padding: 9px 11px;
+        background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.16); text-align: left;
+      }
+      .job .who { font-family: "Bungee", sans-serif; font-size: 1.05rem; }
+      .job .does { font-size: .9rem; font-weight: 700; color: #c3ccd4; margin-top: 3px; line-height: 1.35; }
+      .job.steer .who { color: #7cc4ff; }
+      .job.pedal .who { color: var(--gold); }
+      .modes { display: flex; flex-direction: column; gap: 7px; width: min(430px, 100%); margin-top: 9px; }
+      .mode-btn {
+        border-radius: 12px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.06);
+        color: #f5f2ea; font-weight: 900; font-size: .98rem; padding: 9px 12px; text-align: left; min-height: 3rem;
+      }
+      .mode-btn small { display: block; font-weight: 700; font-size: .82rem; color: #b9c4cd; margin-top: 2px; }
+      .mode-btn.sel { border-color: var(--accent); background: rgba(255, 122, 26, .22); }
+      .big-btn {
+        margin-top: 12px; border: none; border-radius: 14px; padding: 12px 32px;
+        font-family: "Bungee", sans-serif; font-size: clamp(1.1rem, 4.5vw, 1.4rem);
+        background: var(--accent); color: #fff; box-shadow: 0 6px 0 var(--accent-dark);
+        min-height: 3.5rem;
+      }
+      .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--accent-dark); }
+      .big-btn.gold { background: var(--gold); color: #3a2a00; box-shadow: 0 6px 0 var(--boost-dark); }
+      .big-btn.gold:active { box-shadow: 0 2px 0 var(--boost-dark); }
+      .big-btn.ghost { background: transparent; color: #f5f2ea; border: 2px solid rgba(255,255,255,.4); box-shadow: none; font-size: 1rem; padding: 12px 22px; }
+      .count-num {
+        font-family: "Bungee", sans-serif; font-size: clamp(4rem, 18vw, 8rem); color: #fff;
+        text-shadow: 0 6px 0 rgba(0,0,0,.35); line-height: 1;
+      }
+      .count-num.go { color: var(--gold); }
+      .stars { font-size: clamp(2rem, 9vw, 3.2rem); letter-spacing: .15em; line-height: 1; margin: 4px 0; }
+      .stars .on { color: var(--gold); }
+      .stars .off { color: rgba(255,255,255,.22); }
+      .results { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+      .results .r {
+        background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.14);
+        border-radius: 12px; padding: 8px 16px; min-width: 96px;
+      }
+      .results .r .lab { font-size: .68rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .65; }
+      .results .r .val { font-family: "Bungee", sans-serif; font-size: 1.3rem; }
+      .btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+      /* ---------- Controls ---------- */
+      .controls {
+        margin-top: 12px; display: flex; gap: 12px; align-items: stretch; justify-content: space-between;
+      }
+      .cluster {
+        background: var(--panel); border: 2px solid var(--line); border-radius: 16px;
+        padding: 10px; box-shadow: var(--shadow); min-width: 0;
+      }
+      .cluster .cap {
+        font-size: .72rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
+        color: var(--ink-soft); text-align: center; margin-bottom: 8px; line-height: 1.3;
+      }
+      .cluster .cap b { color: var(--ink); font-size: .85rem; }
+      .steer-cluster .pads { display: flex; gap: 10px; }
+      .pedal-cluster { flex: 1; max-width: 430px; }
+      .pedal-cluster .pads { display: flex; gap: 10px; }
+      .ctl {
+        border: none; color: #fff; font-family: "Bungee", sans-serif; min-width: 0;
+        border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        transition: transform .05s, filter .05s;
+      }
+      .ctl .arr { font-size: 2rem; line-height: 1; }
+      .ctl .nm { font-size: .8rem; letter-spacing: .06em; }
+      .ctl.steer-btn { width: 92px; height: 96px; background: #2f6fb4; box-shadow: 0 5px 0 #1d4a7a; }
+      .ctl.gas { flex: 1.25; height: 96px; background: var(--gas); box-shadow: 0 5px 0 var(--gas-dark); font-size: 1.15rem; }
+      .ctl.brake { flex: 1; height: 96px; background: var(--brake); box-shadow: 0 5px 0 var(--brake-dark); font-size: 1rem; }
+      .ctl.boost { flex: 1; height: 96px; background: var(--boost); box-shadow: 0 5px 0 var(--boost-dark); color: #3a2a00; font-size: 1rem; }
+      .ctl.on { transform: translateY(4px); filter: brightness(1.18); box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+      .ctl:disabled { opacity: .35; box-shadow: none; }
+      .auto-note {
+        display: none; align-items: center; justify-content: center; text-align: center;
+        font-weight: 800; color: var(--ink-soft); font-size: .9rem; padding: 8px; line-height: 1.4;
+      }
+      .cluster.auto .pads { display: none; }
+      .cluster.auto .auto-note { display: flex; min-height: 96px; }
+      /* ---------- Two-phone room ---------- */
+      .online-box {
+        width: min(430px, 100%); margin-top: 12px; text-align: left;
+        background: rgba(124, 196, 255, .12); border: 2px solid rgba(124, 196, 255, .45);
+        border-radius: 14px; padding: 12px 14px;
+      }
+      .online-box .online-title { font-family: "Bungee", sans-serif; font-size: 1.02rem; color: #7cc4ff; }
+      .online-box p { font-size: .9rem; margin: 5px 0 9px; }
+      .online-actions { display: flex; flex-direction: column; gap: 8px; }
+      .net-btn {
+        border-radius: 12px; border: 2px solid rgba(255,255,255,.3); background: #2f6fb4;
+        color: #fff; font-weight: 900; font-size: .98rem; padding: 10px 12px; min-height: 3rem;
+      }
+      .net-btn:active { transform: scale(.97); }
+      .net-btn:disabled { opacity: .45; }
+      .join-row { display: flex; gap: 8px; }
+      .code-input {
+        flex: 1; min-width: 0; border-radius: 12px; border: 2px solid rgba(255,255,255,.35);
+        background: rgba(0,0,0,.35); color: #fff; font-family: "Bungee", sans-serif;
+        font-size: 1.25rem; letter-spacing: .35em; text-align: center; text-transform: uppercase;
+        padding: 8px 6px; min-height: 3rem;
+      }
+      .code-input::placeholder { color: rgba(255,255,255,.4); letter-spacing: .2em; font-size: 1rem; }
+      .code-big {
+        display: none; text-align: center; font-family: "Bungee", sans-serif;
+        font-size: clamp(2.2rem, 10vw, 3.2rem); letter-spacing: .3em; color: var(--gold);
+        background: rgba(0,0,0,.35); border: 2px dashed rgba(255,198,26,.6);
+        border-radius: 12px; padding: 8px 4px 8px 12px; margin-top: 4px;
+      }
+      .code-big.show { display: block; }
+      .net-status { font-weight: 800; font-size: .92rem; color: #d7dde3; text-align: center; min-height: 1.3em; }
+      .net-status.good { color: #5ee08a; }
+      .net-status.bad { color: #ff8a94; }
+      .leave-btn {
+        display: none; margin: 4px auto 0; background: transparent; border: 2px solid rgba(255,255,255,.35);
+        color: #f5f2ea; border-radius: 10px; font-weight: 800; padding: 7px 16px;
+      }
+      .leave-btn.show { display: block; }
+      .conn-pill {
+        display: none; align-items: center; gap: 6px; font-weight: 900; font-size: .82rem;
+        color: var(--hud-ink); border: 2px solid rgba(255,255,255,.25); border-radius: 99px; padding: 6px 12px;
+      }
+      .conn-pill.show { display: inline-flex; }
+      .conn-pill .dot { width: 10px; height: 10px; border-radius: 50%; background: #5ee08a; }
+      .keys-hint { text-align: center; color: var(--ink-soft); font-weight: 700; font-size: .85rem; margin-top: 12px; line-height: 1.5; }
+      kbd {
+        background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 3px;
+        border-radius: 6px; padding: 1px 7px; font-family: inherit; font-weight: 800; font-size: .8rem; color: var(--ink);
+      }
+      /* On phones the stage is short, so menu / pause / finish screens
+         take the whole screen instead of squeezing into the track box. */
+      @media (max-width: 700px) {
+        .overlay { position: fixed; inset: 0; z-index: 60; border-radius: 0; padding: 20px 16px; background: rgba(13, 17, 23, .96); }
+      }
+      @media (max-width: 560px) {
+        .controls { flex-direction: row; gap: 8px; }
+        .cluster { padding: 8px; }
+        .steer-cluster .pads, .pedal-cluster .pads { gap: 8px; }
+        .ctl.steer-btn { width: 66px; height: 104px; }
+        .ctl.gas, .ctl.brake, .ctl.boost { height: 104px; }
+        .ctl .nm { font-size: .68rem; }
+        .ctl.gas { font-size: .95rem; }
+        .ctl.brake, .ctl.boost { font-size: .82rem; }
+        .hud .stat .val { font-size: 1.05rem; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- HUD -->
+      <div class="hud" role="status" aria-label="Race status">
+        <div class="stat"><div class="lab">Lap</div><div class="val" id="hudLap">–<small>/3</small></div></div>
+        <div class="stat"><div class="lab">Time</div><div class="val" id="hudTime">0:00</div></div>
+        <div class="stat"><div class="lab">Coins</div><div class="val" id="hudCoins">0</div></div>
+        <div class="stat"><div class="lab">Speed</div><div class="val" id="hudSpeed">0</div></div>
+        <div class="stat"><div class="lab">Boost</div><div class="boostbar"><div id="hudBoost"></div></div><div class="val" id="hudBoostTxt" style="font-size:.95rem;">60%</div></div>
+        <div class="tools">
+          <span class="conn-pill" id="connPill"><span class="dot"></span><span id="connPillTxt">2 phones linked</span></span>
+          <button class="tool-btn" id="soundBtn" type="button" aria-label="Turn sound off">Sound: On</button>
+          <button class="tool-btn" id="pauseBtn" type="button">Pause</button>
+        </div>
+      </div>
+
+      <!-- Shout banner -->
+      <div class="shout" id="shout">One car. Two drivers. Zero chance of staying quiet.</div>
+
+      <!-- Stage -->
+      <div class="stage" id="stage">
+        <canvas id="game" width="1200" height="800" aria-label="Race track"></canvas>
+
+        <!-- Start overlay -->
+        <div class="overlay" id="startOverlay">
+          <h1>One Car, <span class="o">Two</span> <span class="y">Drivers</span></h1>
+          <div class="checker" aria-hidden="true"></div>
+          <p>One car, two jobs, <b>3 laps</b>. Grab coins, dodge the cones, beat <b>1:20</b> for three stars. Nobody has all the controls — so talk loud!</p>
+          <div class="jobs">
+            <div class="job steer">
+              <div class="who" id="steerWho">🏎️ You steer</div>
+              <div class="does">Left &amp; right only. No gas, no brake — your co-driver's feet decide how fast you hit the turn.</div>
+            </div>
+            <div class="job pedal">
+              <div class="who" id="pedalWho">🦶 Mom works the pedals</div>
+              <div class="does">Gas, brake &amp; boost only. No steering — shout "TURN!" and hope they listen.</div>
+            </div>
+          </div>
+          <div class="modes" role="group" aria-label="How are you playing?">
+            <button class="mode-btn sel" type="button" data-mode="together">🤝 Together on this phone<small>Sit side by side — steering on the left, pedals on the right.</small></button>
+            <button class="mode-btn" type="button" data-mode="steer">🧭 Just me steering<small>Pedals run on auto-pilot, so one player can practice — your calls still matter.</small></button>
+            <button class="mode-btn" type="button" data-mode="pedals">🦶 Just me on pedals<small>Steering runs on auto-pilot. Your job: gas, brake, boost — and shouting.</small></button>
+          </div>
+          <div class="online-box">
+            <div class="online-title">📱📱 Two phones — play with a code</div>
+            <p>Open this game on <b>both phones</b>. One of you taps <b>Create Room</b> and gets a code. The other types that code and taps <b>Join</b>. Then each phone only gets its own job — one steers, one works the pedals!</p>
+            <div class="online-actions">
+              <button class="net-btn" id="createRoomBtn" type="button">Create Room — get a code</button>
+              <div class="join-row">
+                <input class="code-input" id="joinCodeInput" type="text" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="4" placeholder="CODE" aria-label="Room code" />
+                <button class="net-btn" id="joinRoomBtn" type="button">Join</button>
+              </div>
+              <div class="code-big" id="roomCodeBig" aria-label="Your room code"></div>
+              <div class="net-status" id="netStatus">Not linked yet — the buttons above connect two phones.</div>
+              <button class="leave-btn" id="leaveRoomBtn" type="button">Leave Room</button>
+            </div>
+          </div>
+          <button class="big-btn" id="startBtn" type="button">Start Race</button>
+        </div>
+
+        <!-- Countdown overlay -->
+        <div class="overlay hidden" id="countOverlay" style="background: rgba(13,17,23,.35);">
+          <div class="count-num" id="countNum">3</div>
+        </div>
+
+        <!-- Finish overlay -->
+        <div class="overlay hidden" id="finishOverlay">
+          <h1 id="finishTitle">Finished!</h1>
+          <div class="stars" id="finishStars" aria-label="Star rating"></div>
+          <p id="finishLine"></p>
+          <div class="results">
+            <div class="r"><div class="lab">Time</div><div class="val" id="resTime">0:00</div></div>
+            <div class="r"><div class="lab">Coins</div><div class="val" id="resCoins">0</div></div>
+            <div class="r"><div class="lab">Crashes</div><div class="val" id="resCrashes">0</div></div>
+            <div class="r"><div class="lab">Best time</div><div class="val" id="resBest">—</div></div>
+          </div>
+          <div class="btn-row">
+            <button class="big-btn gold" id="swapBtn" type="button">Swap Jobs &amp; Race Again</button>
+            <button class="big-btn ghost" id="againBtn" type="button">Same Jobs, Race Again</button>
+          </div>
+          <p id="swapNote" style="font-size:.9rem;"></p>
+        </div>
+
+        <!-- Pause overlay -->
+        <div class="overlay hidden" id="pauseOverlay">
+          <h1>Paused</h1>
+          <p>Catch your breath. Decide who's really in charge.</p>
+          <div class="btn-row">
+            <button class="big-btn" id="resumeBtn" type="button">Keep Racing</button>
+            <button class="big-btn ghost" id="quitBtn" type="button">Back to Start</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="controls">
+        <div class="cluster steer-cluster" id="steerCluster">
+          <div class="cap"><b id="steerCap">You</b> · Steering</div>
+          <div class="pads">
+            <button class="ctl steer-btn" id="btnLeft" type="button" aria-label="Steer left"><span class="arr">◀</span><span class="nm">LEFT</span></button>
+            <button class="ctl steer-btn" id="btnRight" type="button" aria-label="Steer right"><span class="arr">▶</span><span class="nm">RIGHT</span></button>
+          </div>
+          <div class="auto-note" id="steerAutoNote">Auto-pilot is steering.<br />You just work the pedals!</div>
+        </div>
+        <div class="cluster pedal-cluster" id="pedalCluster">
+          <div class="cap"><b id="pedalCap">Mom</b> · Pedals</div>
+          <div class="pads">
+            <button class="ctl brake" id="btnBrake" type="button" aria-label="Brake">BRAKE</button>
+            <button class="ctl gas" id="btnGas" type="button" aria-label="Gas">GAS</button>
+            <button class="ctl boost" id="btnBoost" type="button" aria-label="Boost">BOOST</button>
+          </div>
+          <div class="auto-note" id="pedalAutoNote">Auto-pilot is on the pedals.<br />You just steer!</div>
+        </div>
+      </div>
+
+      <p class="keys-hint">On a keyboard: <kbd>←</kbd> <kbd>→</kbd> steer · <kbd>↑</kbd> gas · <kbd>↓</kbd> brake · <kbd>Space</kbd> boost. Coins refill your boost — and hitting a cone costs you speed, so shout early!</p>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script>
+    (function () {
+      "use strict";
+
+      /* ================= Setup ================= */
+      var W = 1200, H = 800, ROAD_HALF = 58, TOTAL_LAPS = 3;
+      var GOLD_TIME = 80, SILVER_TIME = 105; // seconds, for stars
+
+      var canvas = document.getElementById("game");
+      var ctx = canvas.getContext("2d");
+      var stage = document.getElementById("stage");
+
+      function fitCanvas() {
+        var r = stage.getBoundingClientRect();
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(300, Math.round(r.width * dpr));
+        canvas.height = Math.max(200, Math.round(r.height * dpr));
+      }
+      window.addEventListener("resize", fitCanvas);
+
+      var $ = function (id) { return document.getElementById(id); };
+      var hudLap = $("hudLap"), hudTime = $("hudTime"), hudCoins = $("hudCoins"),
+          hudSpeed = $("hudSpeed"), hudBoost = $("hudBoost"), hudBoostTxt = $("hudBoostTxt"),
+          shoutEl = $("shout");
+
+      /* ================= Track ================= */
+      // Closed loop of control points (world coords)
+      var CTRL = [
+        [600, 120], [880, 110], [1060, 210], [1085, 400], [950, 520],
+        [985, 660], [760, 715], [520, 640], [330, 700], [150, 590],
+        [130, 380], [215, 235], [400, 175]
+      ];
+      function catmull(p0, p1, p2, p3, t) {
+        var t2 = t * t, t3 = t2 * t;
+        return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+      }
+      var PTS = []; // sampled centerline
+      (function buildTrack() {
+        var n = CTRL.length, per = 34;
+        for (var i = 0; i < n; i++) {
+          var p0 = CTRL[(i - 1 + n) % n], p1 = CTRL[i], p2 = CTRL[(i + 1) % n], p3 = CTRL[(i + 2) % n];
+          for (var j = 0; j < per; j++) {
+            var t = j / per;
+            PTS.push({ x: catmull(p0[0], p1[0], p2[0], p3[0], t), y: catmull(p0[1], p1[1], p2[1], p3[1], t) });
+          }
+        }
+        // tangent angle per point
+        for (var k = 0; k < PTS.length; k++) {
+          var a = PTS[(k - 2 + PTS.length) % PTS.length], b = PTS[(k + 2) % PTS.length];
+          PTS[k].ang = Math.atan2(b.y - a.y, b.x - a.x);
+        }
+      })();
+      var NPTS = PTS.length;
+
+      function nearestIdx(x, y, around) {
+        var best = -1, bestD = Infinity, i, d, dx, dy;
+        if (around == null) {
+          for (i = 0; i < NPTS; i++) {
+            dx = PTS[i].x - x; dy = PTS[i].y - y; d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = i; }
+          }
+        } else {
+          for (var o = -40; o <= 40; o++) {
+            i = (around + o + NPTS) % NPTS;
+            dx = PTS[i].x - x; dy = PTS[i].y - y; d = dx * dx + dy * dy;
+            if (d < bestD) { bestD = d; best = i; }
+          }
+        }
+        return { idx: best, dist: Math.sqrt(bestD) };
+      }
+      // Signed curvature ahead: average angle change over lookahead samples
+      function curvatureAhead(idx, ahead) {
+        var a1 = PTS[idx % NPTS].ang, a2 = PTS[(idx + ahead) % NPTS].ang;
+        var d = a2 - a1;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      }
+
+      /* ================= Coins & cones ================= */
+      var coins = [], cones = [];
+      function buildPickups() {
+        coins = []; cones = [];
+        var i, idx, side, off, p, nx, ny;
+        for (i = 0; i < NPTS; i += 26) {
+          idx = (i + 14) % NPTS;
+          side = (Math.floor(i / 26) % 2 === 0) ? 1 : -1;
+          off = side * 26;
+          p = PTS[idx];
+          nx = Math.cos(p.ang + Math.PI / 2); ny = Math.sin(p.ang + Math.PI / 2);
+          coins.push({ x: p.x + nx * off, y: p.y + ny * off, taken: false, bob: Math.random() * Math.PI * 2 });
+        }
+        var coneSpots = [55, 130, 205, 268, 330, 395];
+        var coneOffs = [-22, 18, 0, 26, -16, 10];
+        for (i = 0; i < coneSpots.length; i++) {
+          idx = coneSpots[i] % NPTS; p = PTS[idx];
+          nx = Math.cos(p.ang + Math.PI / 2); ny = Math.sin(p.ang + Math.PI / 2);
+          cones.push({ x: p.x + nx * coneOffs[i], y: p.y + ny * coneOffs[i], hitAt: -99 });
+        }
+      }
+
+      /* ================= Audio ================= */
+      var audioCtx = null, soundOn = true, engineOsc = null, engineGain = null;
+      function ensureAudio() {
+        if (audioCtx) { if (audioCtx.state === "suspended") audioCtx.resume(); return; }
+        try {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          engineOsc = audioCtx.createOscillator();
+          engineGain = audioCtx.createGain();
+          engineOsc.type = "sawtooth";
+          engineOsc.frequency.value = 55;
+          engineGain.gain.value = 0;
+          var filter = audioCtx.createBiquadFilter();
+          filter.type = "lowpass"; filter.frequency.value = 420;
+          engineOsc.connect(filter); filter.connect(engineGain); engineGain.connect(audioCtx.destination);
+          engineOsc.start();
+        } catch (e) { audioCtx = null; }
+      }
+      function beep(freq, dur, type, vol, when) {
+        if (!audioCtx || !soundOn) return;
+        var t = audioCtx.currentTime + (when || 0);
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type || "square"; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol || 0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      }
+      function sndCoin() { beep(880, 0.09, "square", 0.1); beep(1318, 0.14, "square", 0.1, 0.07); }
+      function sndCrash() { beep(110, 0.25, "sawtooth", 0.22); beep(70, 0.3, "square", 0.16, 0.03); }
+      function sndCount(final) { beep(final ? 880 : 440, final ? 0.35 : 0.15, "square", 0.14); }
+      function sndFinish() {
+        var notes = [523, 659, 784, 1046];
+        for (var i = 0; i < notes.length; i++) beep(notes[i], 0.22, "square", 0.12, i * 0.13);
+      }
+      function setEngine(speedRatio, boosting) {
+        if (!audioCtx || !engineGain) return;
+        var target = (state === "racing" && soundOn) ? 0.028 + speedRatio * 0.05 : 0;
+        engineGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.08);
+        if (engineOsc) engineOsc.frequency.setTargetAtTime(55 + speedRatio * 130 + (boosting ? 40 : 0), audioCtx.currentTime, 0.08);
+      }
+
+      /* ================= Game state ================= */
+      var state = "menu"; // menu | countdown | racing | paused | finished
+      var mode = "together"; // together | steer | pedals
+      var swapped = false;
+      var car, raceTime, coinsGot, crashes, bestTime = null, lastIdx, unwrapped, shake, spinT;
+      var input = { left: false, right: false, gas: false, brake: false, boost: false };
+      var auto = { left: false, right: false, gas: false, brake: false, boost: false };
+
+      /* ================= Two-phone link (PeerJS) ================= */
+      var PEER_PREFIX = "one-car-two-drivers-v1-";
+      var net = {
+        peer: null, conn: null, isHost: false, connected: false,
+        code: "", remoteInput: { left: false, right: false, gas: false, brake: false, boost: false },
+        lastStateSent: 0, lastInputSent: 0, lastInputKey: ""
+      };
+      function myRoleSteer() {
+        // swapped=false: host steers, guest pedals. swapped=true: flipped.
+        return net.isHost !== swapped;
+      }
+      function netSend(obj) {
+        if (net.conn && net.connected) {
+          try { net.conn.send(obj); } catch (e) { /* link hiccup — next snapshot covers it */ }
+        }
+      }
+
+      function resetCar() {
+        var p = PTS[0];
+        car = { x: p.x, y: p.y, ang: p.ang, speed: 0, boostMeter: 60 };
+        raceTime = 0; coinsGot = 0; crashes = 0; shake = 0; spinT = 0;
+        lastIdx = 0; unwrapped = 0;
+        buildPickups();
+      }
+      resetCar();
+
+      function fmtTime(s) {
+        if (s == null || !isFinite(s)) return "—";
+        var m = Math.floor(s / 60), sec = Math.floor(s % 60);
+        return m + ":" + (sec < 10 ? "0" : "") + sec;
+      }
+
+      /* ================= Shouts ================= */
+      var shoutTimer = 0, lastShoutAt = -99, shoutCooldown = 2.6;
+      var idleShouts = [
+        "One car. Two drivers. Zero chance of staying quiet.",
+        "Talk to each other — that's the whole game!",
+        "Coins = boost fuel. Grab them!",
+        "Cones are NOT collectibles. Dodge them!"
+      ];
+      var idleIdx = 0;
+      function setShout(text, cls) {
+        shoutEl.textContent = text;
+        shoutEl.className = "shout" + (cls ? " " + cls : "");
+        lastShoutAt = raceTime;
+      }
+      function updateShouts(dt) {
+        shoutTimer += dt;
+        if (state !== "racing") return;
+        if (raceTime - lastShoutAt < shoutCooldown) return;
+        var near = nearestIdx(car.x, car.y, lastIdx);
+        var curv = curvatureAhead(near.idx, 26);
+        var spd = Math.abs(car.speed);
+        // Obstacle ahead?
+        var danger = false;
+        for (var i = 0; i < cones.length; i++) {
+          if (raceTime - cones[i].hitAt < 2.5) continue;
+          var dx = cones[i].x - car.x, dy = cones[i].y - car.y;
+          if (dx * dx + dy * dy < 130 * 130) {
+            var toCone = Math.atan2(dy, dx), diff = toCone - car.ang;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            if (Math.abs(diff) < 0.5 && spd > 60) danger = true;
+          }
+        }
+        if (danger) { setShout("CONE! DODGE IT!", "warn"); return; }
+        if (Math.abs(curv) > 0.55 && spd > 190) { setShout(curv > 0 ? "SLOW DOWN — BIG TURN RIGHT!" : "SLOW DOWN — BIG TURN LEFT!", "warn"); return; }
+        if (Math.abs(curv) > 0.5) { setShout(curv > 0 ? "TURN RIGHT — NOW!" : "TURN LEFT — NOW!", "hot"); return; }
+        if (Math.abs(curv) < 0.16 && car.boostMeter > 35 && spd > 120) { setShout("STRAIGHT ROAD — BOOST!", "boost"); return; }
+        if (near.dist > ROAD_HALF + 6) { setShout("YOU'RE ON THE GRASS!", "warn"); return; }
+        if (shoutTimer > 7) {
+          shoutTimer = 0; idleIdx = (idleIdx + 1) % idleShouts.length;
+          setShout(idleShouts[idleIdx], "");
+        }
+      }
+
+      /* ================= Auto-pilot helpers ================= */
+      function computeAuto() {
+        auto.left = auto.right = auto.gas = auto.brake = auto.boost = false;
+        if (state !== "racing") return;
+        var near = nearestIdx(car.x, car.y, lastIdx);
+        if (mode === "pedals") {
+          // Auto-steer: aim at a look-ahead point on the centerline
+          var look = PTS[(near.idx + 16) % NPTS];
+          var want = Math.atan2(look.y - car.y, look.x - car.x);
+          var diff = want - car.ang;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (diff > 0.06) auto.right = true;
+          else if (diff < -0.06) auto.left = true;
+        }
+        if (mode === "steer") {
+          // Auto-pedals: cruise, brake for sharp bends, boost on straights
+          var curv = Math.abs(curvatureAhead(near.idx, 24));
+          var spd = car.speed;
+          var target = curv > 0.6 ? 130 : (curv > 0.35 ? 185 : 265);
+          if (spd < target - 12) auto.gas = true;
+          else if (spd > target + 25) auto.brake = true;
+          if (curv < 0.14 && car.boostMeter > 45 && spd > 170) auto.boost = true;
+        }
+      }
+      function effInput() {
+        if (mode === "online") {
+          if (myRoleSteer()) {
+            return { left: input.left, right: input.right, gas: net.remoteInput.gas, brake: net.remoteInput.brake, boost: net.remoteInput.boost };
+          }
+          return { left: net.remoteInput.left, right: net.remoteInput.right, gas: input.gas, brake: input.brake, boost: input.boost };
+        }
+        if (mode === "together") return input;
+        if (mode === "steer") return { left: input.left, right: input.right, gas: auto.gas, brake: auto.brake, boost: auto.boost };
+        return { left: auto.left, right: auto.right, gas: input.gas, brake: input.brake, boost: input.boost };
+      }
+
+      /* ================= Physics ================= */
+      function update(dt) {
+        computeAuto();
+        var inp = effInput();
+        var near = nearestIdx(car.x, car.y, lastIdx);
+        var onGrass = near.dist > ROAD_HALF;
+        var boosting = false;
+
+        // Acceleration
+        var maxSpeed = onGrass ? 130 : 285;
+        if (inp.gas) car.speed += 175 * dt;
+        if (inp.brake) car.speed -= (car.speed > 8 ? 300 : 130) * dt;
+        if (inp.boost && car.boostMeter > 0 && inp.gas && car.speed > 20) {
+          car.speed += 260 * dt;
+          car.boostMeter = Math.max(0, car.boostMeter - 30 * dt);
+          boosting = true;
+          maxSpeed = onGrass ? 165 : 385;
+        }
+        // Drag + rolling friction
+        car.speed -= car.speed * 0.55 * dt;
+        if (!inp.gas && !inp.boost) car.speed -= Math.sign(car.speed) * Math.min(Math.abs(car.speed), 26 * dt);
+        if (car.speed > maxSpeed) car.speed = Math.max(maxSpeed, car.speed - 320 * dt);
+        if (car.speed < -70) car.speed = -70;
+        if (Math.abs(car.speed) < 0.6 && !inp.gas) car.speed = 0;
+
+        // Steering (stronger at speed, works a little in reverse)
+        var steerAuthority = Math.max(-1, Math.min(1, car.speed / 90));
+        var turnRate = 2.45 * steerAuthority;
+        if (spinT > 0) {
+          car.ang += 7.5 * dt;
+          spinT -= dt;
+        } else {
+          if (inp.left) car.ang -= turnRate * dt;
+          if (inp.right) car.ang += turnRate * dt;
+        }
+
+        car.x += Math.cos(car.ang) * car.speed * dt;
+        car.y += Math.sin(car.ang) * car.speed * dt;
+        // Keep the car inside the world
+        car.x = Math.max(28, Math.min(W - 28, car.x));
+        car.y = Math.max(28, Math.min(H - 28, car.y));
+
+        // Lap progress via unwrapped centerline index
+        near = nearestIdx(car.x, car.y, lastIdx);
+        var dIdx = near.idx - lastIdx;
+        if (dIdx > NPTS / 2) dIdx -= NPTS;
+        if (dIdx < -NPTS / 2) dIdx += NPTS;
+        unwrapped += dIdx;
+        lastIdx = near.idx;
+        if (unwrapped < 0) unwrapped = 0;
+
+        // Coins
+        for (var i = 0; i < coins.length; i++) {
+          if (coins[i].taken) continue;
+          var dx = coins[i].x - car.x, dy = coins[i].y - car.y;
+          if (dx * dx + dy * dy < 30 * 30) {
+            coins[i].taken = true;
+            coinsGot++;
+            car.boostMeter = Math.min(100, car.boostMeter + 16);
+            sndCoin();
+            setShout("COIN! +BOOST", "boost");
+          }
+        }
+        // Cones
+        for (var j = 0; j < cones.length; j++) {
+          if (raceTime - cones[j].hitAt < 2.5) continue;
+          var cx = cones[j].x - car.x, cy = cones[j].y - car.y;
+          if (cx * cx + cy * cy < 24 * 24) {
+            cones[j].hitAt = raceTime;
+            crashes++;
+            car.speed = -35;
+            spinT = 0.45;
+            shake = 11;
+            sndCrash();
+            setShout("CRASH! Who was driving?!", "warn");
+          }
+        }
+
+        if (shake > 0) shake = Math.max(0, shake - 30 * dt);
+        raceTime += dt;
+        setEngine(Math.abs(car.speed) / 385, boosting);
+
+        if (unwrapped >= TOTAL_LAPS * NPTS) finishRace();
+      }
+
+      /* ================= Rendering ================= */
+      function drawTrackBase(g) {
+        // Grass
+        g.fillStyle = "#3e9e4f";
+        g.fillRect(0, 0, W, H);
+        g.fillStyle = "rgba(255,255,255,0.05)";
+        for (var s = 0; s < W; s += 120) g.fillRect(s, 0, 60, H);
+        // Infield patch
+        g.fillStyle = "#359548";
+        g.beginPath();
+        g.ellipse(600, 415, 330, 195, 0, 0, Math.PI * 2);
+        g.fill();
+        // Road edge then asphalt
+        g.lineJoin = "round"; g.lineCap = "round";
+        g.beginPath();
+        for (var i = 0; i <= NPTS; i++) {
+          var p = PTS[i % NPTS];
+          if (i === 0) g.moveTo(p.x, p.y); else g.lineTo(p.x, p.y);
+        }
+        g.strokeStyle = "#e8e4da"; g.lineWidth = ROAD_HALF * 2 + 14; g.stroke();
+        g.strokeStyle = "#3a4149"; g.lineWidth = ROAD_HALF * 2; g.stroke();
+        // Center dashes
+        g.strokeStyle = "rgba(255,255,255,0.5)"; g.lineWidth = 4;
+        g.setLineDash([26, 30]);
+        g.stroke();
+        g.setLineDash([]);
+        // Start / finish checkers across the road at PTS[0]
+        var p0 = PTS[0], nx = Math.cos(p0.ang + Math.PI / 2), ny = Math.sin(p0.ang + Math.PI / 2);
+        var sq = (ROAD_HALF * 2) / 6;
+        for (var a = -3; a < 3; a++) {
+          for (var b = 0; b < 2; b++) {
+            g.fillStyle = ((a + b) % 2 === 0) ? "#f5f2ea" : "#14181d";
+            var cxp = p0.x + nx * (a * sq + sq / 2) + Math.cos(p0.ang) * (b * 9 - 4.5);
+            var cyp = p0.y + ny * (a * sq + sq / 2) + Math.sin(p0.ang) * (b * 9 - 4.5);
+            g.save();
+            g.translate(cxp, cyp); g.rotate(p0.ang);
+            g.fillRect(-sq / 2, -4.5, sq, 9);
+            g.restore();
+          }
+        }
+      }
+      var baseCanvas = document.createElement("canvas");
+      baseCanvas.width = W; baseCanvas.height = H;
+      drawTrackBase(baseCanvas.getContext("2d"));
+
+      function drawCone(g, x, y, tipped) {
+        g.save();
+        g.translate(x, y);
+        if (tipped) g.rotate(1.35);
+        g.fillStyle = "rgba(0,0,0,0.25)";
+        g.beginPath(); g.ellipse(0, 5, 11, 4, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#ff5a1f";
+        g.beginPath();
+        g.moveTo(-8, 6); g.lineTo(0, -13); g.lineTo(8, 6); g.closePath(); g.fill();
+        g.fillStyle = "#fff";
+        g.fillRect(-4.5, -4, 9, 4.5);
+        g.fillStyle = "#d63c0e";
+        g.fillRect(-10, 5, 20, 4);
+        g.restore();
+      }
+      function drawCoin(g, c, t) {
+        var bob = Math.sin(t * 3 + c.bob) * 2.5;
+        g.save();
+        g.translate(c.x, c.y + bob);
+        g.fillStyle = "rgba(0,0,0,0.22)";
+        g.beginPath(); g.ellipse(0, 9 - bob, 10, 3.5, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#ffc61a";
+        g.beginPath(); g.arc(0, 0, 11, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "#cc8a00"; g.lineWidth = 2.5; g.stroke();
+        g.fillStyle = "#cc8a00";
+        g.font = "900 13px Nunito, sans-serif";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("B", 0, 1);
+        g.restore();
+      }
+      function drawCar(g) {
+        g.save();
+        if (shake > 0) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        g.translate(car.x, car.y);
+        g.rotate(car.ang);
+        // Shadow
+        g.fillStyle = "rgba(0,0,0,0.3)";
+        g.beginPath(); g.ellipse(2, 4, 27, 14, 0, 0, Math.PI * 2); g.fill();
+        // Boost flame
+        var inp = effInput();
+        if (inp.boost && car.boostMeter > 0 && car.speed > 20) {
+          g.fillStyle = "#ffb703";
+          g.beginPath();
+          g.moveTo(-24, -5); g.lineTo(-40 - Math.random() * 12, 0); g.lineTo(-24, 5); g.closePath(); g.fill();
+          g.fillStyle = "#ff7a1a";
+          g.beginPath();
+          g.moveTo(-24, -3); g.lineTo(-33 - Math.random() * 8, 0); g.lineTo(-24, 3); g.closePath(); g.fill();
+        }
+        // Wheels
+        g.fillStyle = "#14181d";
+        var wx = [-15, 13], wy = [-14, 14];
+        for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) {
+          g.save();
+          g.translate(wx[i] + 3, wy[j]);
+          if (j === 0 || j === 1) { /* rear/front same visual */ }
+          g.fillRect(-6, -3.5, 12, 7);
+          g.restore();
+        }
+        // Front wheels turn with steering
+        // Body
+        g.fillStyle = "#ff7a1a";
+        g.beginPath();
+        if (g.roundRect) g.roundRect(-24, -13, 48, 26, 9); else g.rect(-24, -13, 48, 26);
+        g.fill();
+        g.fillStyle = "#d95f06";
+        g.beginPath();
+        if (g.roundRect) g.roundRect(-24, -13, 48, 8, 7); else g.rect(-24, -13, 48, 8);
+        g.fill();
+        // Cockpit + driver helmets (two!)
+        g.fillStyle = "#22303e";
+        g.beginPath();
+        if (g.roundRect) g.roundRect(-7, -9, 17, 18, 6); else g.rect(-7, -9, 17, 18);
+        g.fill();
+        g.fillStyle = "#7cc4ff";
+        g.beginPath(); g.arc(1, -4, 4.2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#ffc61a";
+        g.beginPath(); g.arc(1, 4.5, 4.2, 0, Math.PI * 2); g.fill();
+        // Nose stripe + number
+        g.fillStyle = "#fff";
+        g.fillRect(12, -2.5, 12, 5);
+        g.fillStyle = "#17202a";
+        g.font = "900 11px Nunito, sans-serif";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("2", -15, 0.5);
+        g.restore();
+      }
+      function draw(t) {
+        var cw = canvas.width, ch = canvas.height;
+        ctx.setTransform(cw / W, 0, 0, ch / H, 0, 0);
+        ctx.drawImage(baseCanvas, 0, 0);
+        var i;
+        for (i = 0; i < coins.length; i++) if (!coins[i].taken) drawCoin(ctx, coins[i], t);
+        for (i = 0; i < cones.length; i++) drawCone(ctx, cones[i].x, cones[i].y, raceTime - cones[i].hitAt < 2.5);
+        drawCar(ctx);
+        // Lap banner flash handled by HUD/shout; vignette
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+      }
+
+      /* ================= HUD ================= */
+      function refreshHUD() {
+        var lap = Math.min(TOTAL_LAPS, Math.floor(Math.max(0, unwrapped) / NPTS) + 1);
+        hudLap.innerHTML = (state === "menu" ? "–" : lap) + "<small>/" + TOTAL_LAPS + "</small>";
+        hudTime.textContent = fmtTime(raceTime);
+        hudCoins.textContent = coinsGot;
+        hudSpeed.textContent = Math.round(Math.abs(car.speed) * 0.32);
+        var pct = Math.round(car.boostMeter);
+        hudBoost.style.width = pct + "%";
+        hudBoostTxt.textContent = pct + "%";
+      }
+
+      /* ================= Main loop ================= */
+      var lastTs = 0;
+      function loop(ts) {
+        requestAnimationFrame(loop);
+        var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
+        lastTs = ts;
+        if (state === "racing") {
+          if (mode === "online" && !net.isHost) {
+            // Guest phone: the host runs the car; we just send our controls
+            // and show the snapshots it sends back.
+            sendGuestInput(ts);
+            setEngine(Math.abs(car.speed) / 385, false);
+          } else {
+            update(dt);
+            if (mode === "online") sendHostState(ts);
+          }
+          updateShouts(dt);
+        } else {
+          setEngine(0, false);
+        }
+        draw(ts / 1000);
+        refreshHUD();
+      }
+      requestAnimationFrame(loop);
+
+      /* ================= Race flow ================= */
+      var startOverlay = $("startOverlay"), countOverlay = $("countOverlay"),
+          finishOverlay = $("finishOverlay"), pauseOverlay = $("pauseOverlay"),
+          countNum = $("countNum");
+      var countTimers = [];
+      function clearCountTimers() { for (var i = 0; i < countTimers.length; i++) clearTimeout(countTimers[i]); countTimers = []; }
+
+      function startRace() {
+        ensureAudio();
+        if (mode === "online") {
+          if (!net.connected) { setNetStatus("Link two phones first — create a room or join with a code.", "bad"); return; }
+          if (!net.isHost) { setNetStatus("Your co-driver's phone starts the race — hang tight!", ""); return; }
+          netSend({ t: "start", swapped: swapped });
+        }
+        beginCountdown();
+      }
+      function beginCountdown() {
+        resetCar();
+        startOverlay.classList.add("hidden");
+        finishOverlay.classList.add("hidden");
+        pauseOverlay.classList.add("hidden");
+        countOverlay.classList.remove("hidden");
+        state = "countdown";
+        refreshControlsEnabled();
+        setShout("Ready? Talk to your co-driver!", "");
+        var steps = ["3", "2", "1", "GO!"];
+        for (var i = 0; i < steps.length; i++) {
+          (function (i) {
+            countTimers.push(setTimeout(function () {
+              countNum.textContent = steps[i];
+              countNum.className = "count-num" + (steps[i] === "GO!" ? " go" : "");
+              sndCount(steps[i] === "GO!");
+              if (steps[i] === "GO!") {
+                state = "racing";
+                setShout("GO! GO! GO!", "hot");
+                countTimers.push(setTimeout(function () { countOverlay.classList.add("hidden"); }, 450));
+              }
+            }, i * 750));
+          })(i);
+        }
+      }
+      function finishRace() {
+        state = "finished";
+        setEngine(0, false);
+        sndFinish();
+        if (mode === "online" && net.isHost) {
+          netSend({ t: "finish", raceTime: raceTime, coinsGot: coinsGot, crashes: crashes, swapped: swapped });
+          sendHostState(performance.now(), true);
+        }
+        if (bestTime == null || raceTime < bestTime) bestTime = raceTime;
+        var stars = raceTime <= GOLD_TIME ? 3 : (raceTime <= SILVER_TIME ? 2 : 1);
+        var starHtml = "";
+        for (var i = 0; i < 3; i++) starHtml += '<span class="' + (i < stars ? "on" : "off") + '">★</span>';
+        $("finishStars").innerHTML = starHtml;
+        $("finishTitle").textContent = stars === 3 ? "Champions!" : (stars === 2 ? "Finished!" : "You made it!");
+        var steerer, pedaler;
+        if (mode === "online") {
+          steerer = myRoleSteer() ? "You" : "Your co-driver";
+          pedaler = myRoleSteer() ? "Your co-driver" : "You";
+        } else {
+          steerer = swapped ? "Mom" : "You";
+          pedaler = swapped ? "You" : "Mom";
+        }
+        $("finishLine").innerHTML =
+          (stars === 3 ? "Under " + fmtTime(GOLD_TIME) + " — that's a pro team drive. " :
+           stars === 2 ? "Solid teamwork! Under " + fmtTime(GOLD_TIME) + " earns the third star. " :
+           "Three laps done. Shave it under " + fmtTime(SILVER_TIME) + " for two stars. ") +
+          "<br />" + steerer + " steered · " + pedaler + " worked the pedals · " + coinsGot + " coins grabbed.";
+        $("resTime").textContent = fmtTime(raceTime);
+        $("resCoins").textContent = coinsGot;
+        $("resCrashes").textContent = crashes;
+        $("resBest").textContent = fmtTime(bestTime);
+        $("swapNote").textContent = mode === "online"
+          ? "Swap Jobs trades controls between the two phones — no passing phones around!"
+          : "Next race: " + pedaler + " steers, " + steerer + " works the pedals. Fair is fair!";
+        finishOverlay.classList.remove("hidden");
+        setShout("Race over! " + fmtTime(raceTime) + " — swap jobs and go again?", "");
+        refreshControlsEnabled();
+      }
+      function toMenu() {
+        clearCountTimers();
+        state = "menu";
+        resetCar();
+        countOverlay.classList.add("hidden");
+        finishOverlay.classList.add("hidden");
+        pauseOverlay.classList.add("hidden");
+        startOverlay.classList.remove("hidden");
+        setEngine(0, false);
+        setShout("One car. Two drivers. Zero chance of staying quiet.", "");
+        refreshControlsEnabled();
+      }
+
+      /* ================= Roles / modes UI ================= */
+      var steerCluster = $("steerCluster"), pedalCluster = $("pedalCluster");
+      function refreshRoles() {
+        if (mode === "online") {
+          var iSteer = myRoleSteer();
+          $("steerWho").textContent = iSteer ? "🏎️ You steer — on this phone" : "🏎️ Co-driver steers — on the other phone";
+          $("pedalWho").textContent = iSteer ? "🦶 Co-driver works the pedals — on the other phone" : "🦶 You work the pedals — on this phone";
+          $("steerCap").textContent = iSteer ? "You" : "Co-driver";
+          $("pedalCap").textContent = iSteer ? "Co-driver" : "You";
+          $("steerAutoNote").innerHTML = "Steering is on the<br />other phone!";
+          $("pedalAutoNote").innerHTML = "Pedals are on the<br />other phone!";
+          steerCluster.classList.toggle("auto", !iSteer);
+          pedalCluster.classList.toggle("auto", iSteer);
+          refreshControlsEnabled();
+          return;
+        }
+        var steerer = swapped ? "Mom" : "You";
+        var pedaler = swapped ? "You" : "Mom";
+        $("steerWho").textContent = "🏎️ " + steerer + (steerer === "You" ? " steer" : " steers");
+        $("pedalWho").textContent = "🦶 " + pedaler + (pedaler === "You" ? " work" : " works") + " the pedals";
+        $("steerCap").textContent = steerer;
+        $("pedalCap").textContent = pedaler;
+        $("steerAutoNote").innerHTML = "Auto-pilot is steering.<br />You just work the pedals!";
+        $("pedalAutoNote").innerHTML = "Auto-pilot is on the pedals.<br />You just steer!";
+        steerCluster.classList.toggle("auto", mode === "pedals");
+        pedalCluster.classList.toggle("auto", mode === "steer");
+        refreshControlsEnabled();
+      }
+      function refreshControlsEnabled() {
+        var live = (state === "racing" || state === "countdown");
+        if (mode === "online") {
+          var iSteer2 = myRoleSteer();
+          $("btnLeft").disabled = !live || !iSteer2;
+          $("btnRight").disabled = !live || !iSteer2;
+          $("btnGas").disabled = !live || iSteer2;
+          $("btnBrake").disabled = !live || iSteer2;
+          $("btnBoost").disabled = !live || iSteer2;
+          return;
+        }
+        $("btnLeft").disabled = !live || mode === "pedals";
+        $("btnRight").disabled = !live || mode === "pedals";
+        $("btnGas").disabled = !live || mode === "steer";
+        $("btnBrake").disabled = !live || mode === "steer";
+        $("btnBoost").disabled = !live || mode === "steer";
+      }
+      var modeBtns = document.querySelectorAll(".mode-btn");
+      modeBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (mode === "online") leaveRoom();
+          modeBtns.forEach(function (x) { x.classList.remove("sel"); });
+          b.classList.add("sel");
+          mode = b.getAttribute("data-mode");
+          ensureAudio();
+          refreshRoles();
+        });
+      });
+
+      $("startBtn").addEventListener("click", startRace);
+      $("againBtn").addEventListener("click", function () {
+        if (mode === "online" && !net.isHost) { netSend({ t: "request-again" }); setShout("Asked your co-driver to start the next race!", ""); return; }
+        startRace();
+      });
+      $("swapBtn").addEventListener("click", function () {
+        if (mode === "online") {
+          if (!net.isHost) { netSend({ t: "request-swap" }); setShout("Asked your co-driver to swap jobs and race!", ""); return; }
+          swapped = !swapped;
+          refreshRoles();
+          startRace();
+          return;
+        }
+        swapped = !swapped;
+        if (mode === "steer") mode = "pedals";
+        else if (mode === "pedals") mode = "steer";
+        modeBtns.forEach(function (x) { x.classList.toggle("sel", x.getAttribute("data-mode") === mode); });
+        refreshRoles();
+        startRace();
+      });
+      $("pauseBtn").addEventListener("click", function () {
+        if (state === "racing") {
+          if (mode === "online" && !net.isHost) { setShout("Only the room maker's phone can pause the race!", "warn"); return; }
+          state = "paused";
+          pauseOverlay.classList.remove("hidden");
+          setEngine(0, false);
+          if (mode === "online") netSend({ t: "pause" });
+        }
+      });
+      $("resumeBtn").addEventListener("click", function () {
+        if (state === "paused") {
+          if (mode === "online" && !net.isHost) { setShout("Only the phone that made the room can unpause!", "warn"); return; }
+          state = "racing";
+          pauseOverlay.classList.add("hidden");
+          ensureAudio();
+          if (mode === "online") netSend({ t: "resume" });
+        }
+      });
+      $("quitBtn").addEventListener("click", function () {
+        if (mode === "online") netSend({ t: "menu" });
+        toMenu();
+      });
+      $("soundBtn").addEventListener("click", function () {
+        soundOn = !soundOn;
+        this.textContent = soundOn ? "Sound: On" : "Sound: Off";
+        this.setAttribute("aria-label", soundOn ? "Turn sound off" : "Turn sound on");
+        if (!soundOn) setEngine(0, false);
+        else ensureAudio();
+      });
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden && state === "racing") {
+          if (mode === "online" && !net.isHost) return; // host phone keeps the race clock
+          state = "paused";
+          pauseOverlay.classList.remove("hidden");
+          setEngine(0, false);
+          if (mode === "online") netSend({ t: "pause" });
+        }
+      });
+
+      /* ================= Two-phone room wiring ================= */
+      var netStatusEl = $("netStatus"), roomCodeBig = $("roomCodeBig"),
+          createRoomBtn = $("createRoomBtn"), joinRoomBtn = $("joinRoomBtn"),
+          joinCodeInput = $("joinCodeInput"), leaveRoomBtn = $("leaveRoomBtn"),
+          connPill = $("connPill"), startBtn = $("startBtn");
+      function setNetStatus(text, cls) {
+        netStatusEl.textContent = text;
+        netStatusEl.className = "net-status" + (cls ? " " + cls : "");
+      }
+      function makeCode() {
+        var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", out = "";
+        for (var i = 0; i < 4; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+        return out;
+      }
+      function refreshStartBtn() {
+        if (mode === "online" && net.connected) {
+          startBtn.textContent = net.isHost ? "Start Race — both phones!" : "Waiting for the room maker to start…";
+          startBtn.disabled = !net.isHost;
+        } else {
+          startBtn.textContent = "Start Race";
+          startBtn.disabled = false;
+        }
+      }
+      function onLinked() {
+        mode = "online";
+        modeBtns.forEach(function (x) { x.classList.remove("sel"); });
+        connPill.classList.add("show");
+        $("connPillTxt").textContent = net.isHost ? "You made the room" : "Linked to room " + net.code;
+        leaveRoomBtn.classList.add("show");
+        createRoomBtn.disabled = true;
+        joinRoomBtn.disabled = true;
+        joinCodeInput.disabled = true;
+        setNetStatus(net.isHost
+          ? "Linked! You're connected. You steer first — your co-driver has the pedals. Tap Start Race when you're both ready!"
+          : "Linked! You have the pedals first — gas, brake, boost. The room maker's phone starts the race.", "good");
+        setShout(net.isHost ? "Phones linked! You steer, co-driver pedals." : "Phones linked! You work the pedals — shout loud!", "hot");
+        refreshRoles();
+        refreshStartBtn();
+      }
+      function onUnlinked(msg) {
+        var wasOnline = mode === "online";
+        net.connected = false; net.conn = null;
+        connPill.classList.remove("show");
+        leaveRoomBtn.classList.remove("show");
+        roomCodeBig.classList.remove("show");
+        createRoomBtn.disabled = false;
+        joinRoomBtn.disabled = false;
+        joinCodeInput.disabled = false;
+        if (wasOnline) {
+          mode = "together";
+          modeBtns.forEach(function (x) { x.classList.toggle("sel", x.getAttribute("data-mode") === "together"); });
+          if (state === "racing" || state === "countdown") toMenu();
+        }
+        if (msg) setNetStatus(msg, "bad");
+        refreshRoles();
+        refreshStartBtn();
+      }
+      function leaveRoom() {
+        try { if (net.conn) net.conn.close(); } catch (e) {}
+        try { if (net.peer) net.peer.destroy(); } catch (e) {}
+        net.peer = null; net.isHost = false; net.code = "";
+        onUnlinked("You left the room. Create a new one or join with a code any time.");
+      }
+      function setupConn(conn) {
+        net.conn = conn;
+        conn.on("open", function () {
+          net.connected = true;
+          onLinked();
+          if (net.isHost) netSend({ t: "hello", swapped: swapped });
+        });
+        conn.on("data", handleNetData);
+        conn.on("close", function () { onUnlinked("Your co-driver's phone disconnected. Create a new room to play again."); });
+        conn.on("error", function () { onUnlinked("The link hit a bump and dropped. Try a fresh room code."); });
+      }
+      function peerAvailable() {
+        if (typeof Peer === "undefined") {
+          setNetStatus("Couldn't load the linking service — check this phone's internet and reload the page.", "bad");
+          return false;
+        }
+        return true;
+      }
+      createRoomBtn.addEventListener("click", function () {
+        ensureAudio();
+        if (!peerAvailable()) return;
+        try { if (net.peer) net.peer.destroy(); } catch (e) {}
+        net.isHost = true;
+        net.code = makeCode();
+        setNetStatus("Making your room…", "");
+        var peer = new Peer(PEER_PREFIX + net.code);
+        net.peer = peer;
+        peer.on("open", function () {
+          roomCodeBig.textContent = net.code;
+          roomCodeBig.classList.add("show");
+          leaveRoomBtn.classList.add("show");
+          createRoomBtn.disabled = true;
+          joinRoomBtn.disabled = true;
+          joinCodeInput.disabled = true;
+          setNetStatus("Room ready! Tell your co-driver to type this code on their phone and tap Join. Waiting for them…", "");
+          setShout("Your room code is " + net.code.split("").join(" ") + " — shout it to your co-driver!", "hot");
+        });
+        peer.on("connection", function (conn) {
+          if (net.conn && net.connected) { try { conn.close(); } catch (e) {} return; }
+          setupConn(conn);
+        });
+        peer.on("error", function (err) {
+          if (err && err.type === "unavailable-id") {
+            // Code collision — just mint a fresh room
+            try { peer.destroy(); } catch (e) {}
+            net.peer = null;
+            createRoomBtn.click();
+            return;
+          }
+          setNetStatus("Couldn't make the room — check this phone's internet and try again.", "bad");
+          createRoomBtn.disabled = false; joinRoomBtn.disabled = false; joinCodeInput.disabled = false;
+        });
+      });
+      joinRoomBtn.addEventListener("click", function () {
+        ensureAudio();
+        if (!peerAvailable()) return;
+        var code = (joinCodeInput.value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (code.length !== 4) { setNetStatus("Type the 4-letter room code first!", "bad"); joinCodeInput.focus(); return; }
+        try { if (net.peer) net.peer.destroy(); } catch (e) {}
+        net.isHost = false;
+        net.code = code;
+        setNetStatus("Joining room " + code + "…", "");
+        createRoomBtn.disabled = true; joinRoomBtn.disabled = true; joinCodeInput.disabled = true;
+        var peer = new Peer();
+        net.peer = peer;
+        var opened = false;
+        peer.on("open", function () {
+          var conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+          setupConn(conn);
+          setTimeout(function () {
+            if (!net.connected) {
+              opened = true;
+              setNetStatus("Nobody answered for code " + code + " — check the code and that the other phone still shows the room open.", "bad");
+              createRoomBtn.disabled = false; joinRoomBtn.disabled = false; joinCodeInput.disabled = false;
+            }
+          }, 9000);
+        });
+        peer.on("error", function (err) {
+          if (err && err.type === "peer-unavailable") {
+            setNetStatus("No room with code " + code + " — double-check the code with your co-driver.", "bad");
+          } else {
+            setNetStatus("Couldn't join — check this phone's internet and try again.", "bad");
+          }
+          createRoomBtn.disabled = false; joinRoomBtn.disabled = false; joinCodeInput.disabled = false;
+        });
+      });
+      joinCodeInput.addEventListener("input", function () {
+        joinCodeInput.value = joinCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+      });
+      joinCodeInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") { e.preventDefault(); joinRoomBtn.click(); }
+      });
+      leaveRoomBtn.addEventListener("click", leaveRoom);
+
+      /* ================= Two-phone sync ================= */
+      function sendHostState(ts, force) {
+        if (!net.connected) return;
+        if (!force && ts - net.lastStateSent < 50) return;
+        net.lastStateSent = ts;
+        var ct = [], ch = [], i;
+        for (i = 0; i < coins.length; i++) ct.push(coins[i].taken ? 1 : 0);
+        for (i = 0; i < cones.length; i++) ch.push(Math.round((raceTime - cones[i].hitAt) * 10) / 10);
+        netSend({
+          t: "state", x: Math.round(car.x * 10) / 10, y: Math.round(car.y * 10) / 10,
+          ang: Math.round(car.ang * 1000) / 1000, speed: Math.round(car.speed),
+          boost: Math.round(car.boostMeter), raceTime: Math.round(raceTime * 100) / 100,
+          coinsGot: coinsGot, crashes: crashes, unwrapped: unwrapped, lastIdx: lastIdx,
+          ct: ct, ch: ch, gameState: state
+        });
+      }
+      function sendGuestInput(ts) {
+        if (!net.connected) return;
+        var key = (input.left ? "L" : "") + (input.right ? "R" : "") + (input.gas ? "G" : "") + (input.brake ? "B" : "") + (input.boost ? "X" : "");
+        if (key === net.lastInputKey && ts - net.lastInputSent < 250) return;
+        net.lastInputKey = key; net.lastInputSent = ts;
+        netSend({ t: "input", input: { left: input.left, right: input.right, gas: input.gas, brake: input.brake, boost: input.boost } });
+      }
+      function guestShowFinish(d) {
+        raceTime = d.raceTime; coinsGot = d.coinsGot; crashes = d.crashes;
+        finishRaceLocalOnly();
+      }
+      function finishRaceLocalOnly() {
+        // Same finish screen as the host, without re-sending anything
+        state = "finished";
+        setEngine(0, false);
+        sndFinish();
+        if (bestTime == null || raceTime < bestTime) bestTime = raceTime;
+        var stars = raceTime <= GOLD_TIME ? 3 : (raceTime <= SILVER_TIME ? 2 : 1);
+        var starHtml = "";
+        for (var i = 0; i < 3; i++) starHtml += '<span class="' + (i < stars ? "on" : "off") + '">★</span>';
+        $("finishStars").innerHTML = starHtml;
+        $("finishTitle").textContent = stars === 3 ? "Champions!" : (stars === 2 ? "Finished!" : "You made it!");
+        var steerer = myRoleSteer() ? "You" : "Your co-driver";
+        var pedaler = myRoleSteer() ? "Your co-driver" : "You";
+        $("finishLine").innerHTML =
+          (stars === 3 ? "Under " + fmtTime(GOLD_TIME) + " — that's a pro team drive. " :
+           stars === 2 ? "Solid teamwork! Under " + fmtTime(GOLD_TIME) + " earns the third star. " :
+           "Three laps done. Shave it under " + fmtTime(SILVER_TIME) + " for two stars. ") +
+          "<br />" + steerer + " steered · " + pedaler + " worked the pedals · " + coinsGot + " coins grabbed.";
+        $("resTime").textContent = fmtTime(raceTime);
+        $("resCoins").textContent = coinsGot;
+        $("resCrashes").textContent = crashes;
+        $("resBest").textContent = fmtTime(bestTime);
+        $("swapNote").textContent = "Swap Jobs trades controls between the two phones — no passing phones around!";
+        finishOverlay.classList.remove("hidden");
+        setShout("Race over! " + fmtTime(raceTime) + " — swap jobs and go again?", "");
+        refreshControlsEnabled();
+      }
+      function handleNetData(d) {
+        if (!d || !d.t) return;
+        if (d.t === "input") {
+          net.remoteInput = d.input;
+        } else if (d.t === "hello") {
+          swapped = !!d.swapped;
+          refreshRoles();
+        } else if (d.t === "start") {
+          swapped = !!d.swapped;
+          refreshRoles();
+          ensureAudio();
+          beginCountdown();
+        } else if (d.t === "state") {
+          if (net.isHost) return;
+          car.x = d.x; car.y = d.y; car.ang = d.ang; car.speed = d.speed; car.boostMeter = d.boost;
+          raceTime = d.raceTime; coinsGot = d.coinsGot; crashes = d.crashes;
+          unwrapped = d.unwrapped; lastIdx = d.lastIdx;
+          for (var i = 0; i < coins.length && i < d.ct.length; i++) coins[i].taken = !!d.ct[i];
+          for (var j = 0; j < cones.length && j < d.ch.length; j++) cones[j].hitAt = raceTime - d.ch[j];
+          if (d.gameState === "paused" && state === "racing") {
+            state = "paused"; pauseOverlay.classList.remove("hidden"); setEngine(0, false);
+          }
+        } else if (d.t === "finish") {
+          if (!net.isHost) guestShowFinish(d);
+        } else if (d.t === "pause") {
+          if (state === "racing") { state = "paused"; pauseOverlay.classList.remove("hidden"); setEngine(0, false); }
+        } else if (d.t === "resume") {
+          if (state === "paused") { state = "racing"; pauseOverlay.classList.add("hidden"); ensureAudio(); }
+        } else if (d.t === "menu") {
+          toMenu();
+          setShout("Your co-driver went back to the start screen.", "");
+        } else if (d.t === "request-swap") {
+          if (net.isHost && state === "finished") { swapped = !swapped; refreshRoles(); startRace(); }
+        } else if (d.t === "request-again") {
+          if (net.isHost && state === "finished") startRace();
+        }
+      }
+
+      /* ================= Input ================= */
+      function bindHold(el, key) {
+        function on(e) {
+          e.preventDefault();
+          ensureAudio();
+          input[key] = true;
+          el.classList.add("on");
+        }
+        function off(e) {
+          if (e) e.preventDefault();
+          input[key] = false;
+          el.classList.remove("on");
+        }
+        el.addEventListener("pointerdown", on);
+        el.addEventListener("pointerup", off);
+        el.addEventListener("pointercancel", off);
+        el.addEventListener("pointerleave", off);
+        el.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      }
+      bindHold($("btnLeft"), "left");
+      bindHold($("btnRight"), "right");
+      bindHold($("btnGas"), "gas");
+      bindHold($("btnBrake"), "brake");
+      bindHold($("btnBoost"), "boost");
+
+      var KEYMAP = {
+        ArrowLeft: "left", KeyA: "left",
+        ArrowRight: "right", KeyD: "right",
+        ArrowUp: "gas", KeyW: "gas",
+        ArrowDown: "brake", KeyS: "brake",
+        Space: "boost"
+      };
+      var BTN_FOR = { left: "btnLeft", right: "btnRight", gas: "btnGas", brake: "btnBrake", boost: "btnBoost" };
+      document.addEventListener("keydown", function (e) {
+        var k = KEYMAP[e.code];
+        if (!k) return;
+        e.preventDefault();
+        ensureAudio();
+        input[k] = true;
+        $(BTN_FOR[k]).classList.add("on");
+      });
+      document.addEventListener("keyup", function (e) {
+        var k = KEYMAP[e.code];
+        if (!k) return;
+        input[k] = false;
+        $(BTN_FOR[k]).classList.remove("on");
+      });
+      // Stop stuck keys/buttons when the window loses focus
+      window.addEventListener("blur", function () {
+        for (var k in input) input[k] = false;
+        document.querySelectorAll(".ctl.on").forEach(function (el) { el.classList.remove("on"); });
+      });
+
+      fitCanvas();
+      refreshRoles();
+      refreshHUD();
+    })();
+    </script>
+  </body>
+</html>
