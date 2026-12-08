@@ -1,0 +1,1624 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Who Knows Me Best?</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef3f8;
+        --panel: #ffffff;
+        --panel-2: #f6f9fc;
+        --ink: #17233b;
+        --muted: #5b6b82;
+        --line: #d7e1ec;
+        --coral: #f0503c;
+        --coral-dark: #c93a2b;
+        --coral-soft: #ffe9e5;
+        --teal: #0b8f8c;
+        --teal-dark: #07706e;
+        --teal-soft: #e0f4f3;
+        --gold: #f2b705;
+        --gold-soft: #fff3cf;
+        --good: #1c9d55;
+        --good-soft: #e2f6e9;
+        --bad-soft: #fdeceb;
+        --shadow: 0 10px 28px rgba(23, 35, 59, 0.1);
+        --dot: rgba(23, 35, 59, 0.07);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e1626;
+          --panel: #18253f;
+          --panel-2: #1e2d4a;
+          --ink: #f2f6fc;
+          --muted: #a9bad0;
+          --line: #2c3f60;
+          --coral: #ff6a58;
+          --coral-dark: #ff8574;
+          --coral-soft: #3d2320;
+          --teal: #2bc4c0;
+          --teal-dark: #5fd8d4;
+          --teal-soft: #123a3d;
+          --gold: #ffc81f;
+          --gold-soft: #3a3010;
+          --good: #3fd07c;
+          --good-soft: #123524;
+          --bad-soft: #3d2320;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+          --dot: rgba(242, 246, 252, 0.06);
+        }
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        font-family: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+        background-color: var(--bg);
+        background-image: radial-gradient(circle, var(--dot) 1.4px, transparent 1.5px);
+        background-size: 22px 22px;
+        color: var(--ink);
+        min-height: 100dvh;
+      }
+      .wrap {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 14px 16px calc(28px + env(safe-area-inset-bottom));
+      }
+      h1, h2, .display { font-family: "Baloo 2", "Nunito", system-ui, sans-serif; }
+      button, input { font: inherit; }
+      button { cursor: pointer; min-height: 48px; }
+      button:disabled { cursor: not-allowed; opacity: 0.55; }
+      :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .topbar .pill {
+        font-weight: 900;
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 999px;
+        padding: 7px 14px;
+      }
+      .topbar .pill .c { color: var(--coral-dark); }
+      .topbar .pill .t { color: var(--teal-dark); }
+      .sound-btn {
+        min-height: 40px;
+        border: 2px solid var(--line);
+        background: var(--panel);
+        color: var(--muted);
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-weight: 800;
+        font-size: 0.85rem;
+      }
+
+      #conn-banner {
+        background: var(--gold-soft);
+        border: 2px solid var(--gold);
+        color: var(--ink);
+        border-radius: 14px;
+        padding: 12px 16px;
+        font-weight: 800;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      #conn-banner button {
+        min-height: 40px;
+        border-radius: 10px;
+        border: 2px solid var(--ink);
+        background: var(--panel);
+        color: var(--ink);
+        font-weight: 900;
+        padding: 4px 14px;
+      }
+
+      /* ---------- Home ---------- */
+      .versus {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: stretch;
+        gap: 10px;
+        margin-top: 6px;
+      }
+      .player-card {
+        background: var(--panel);
+        border: 3px solid var(--line);
+        border-radius: 24px;
+        padding: 20px 10px 16px;
+        text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .player-card.mithran { border-color: var(--coral); }
+      .player-card.mom { border-color: var(--teal); }
+      .avatar {
+        width: 72px; height: 72px;
+        margin: 0 auto 8px;
+        border-radius: 50%;
+        display: grid; place-items: center;
+        font-family: "Baloo 2", sans-serif;
+        font-size: 2rem; font-weight: 800;
+        color: #fff;
+      }
+      .avatar.mithran { background: var(--coral); }
+      .avatar.mom { background: var(--teal); }
+      .player-card .pname { font-family: "Baloo 2", sans-serif; font-size: 1.45rem; font-weight: 800; line-height: 1.1; }
+      .player-card .ptag { color: var(--muted); font-weight: 800; font-size: 0.85rem; margin-top: 2px; }
+      .vs-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+      .vs-badge {
+        width: 54px; height: 54px; border-radius: 50%;
+        background: var(--ink); color: var(--bg);
+        display: grid; place-items: center;
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.15rem;
+        transform: rotate(-6deg);
+      }
+      .vs-mid svg { width: 40px; height: 30px; }
+      h1 {
+        text-align: center;
+        font-size: clamp(1.9rem, 7vw, 2.6rem);
+        line-height: 1.08;
+        margin: 20px 0 6px;
+        font-weight: 800;
+      }
+      .lede { text-align: center; color: var(--muted); font-weight: 700; margin: 0 auto 18px; max-width: 30rem; line-height: 1.45; }
+      .how {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;
+      }
+      .how .step {
+        background: var(--panel); border: 2px solid var(--line); border-radius: 16px;
+        padding: 12px 12px 10px; font-size: 0.88rem; font-weight: 700; color: var(--muted); line-height: 1.4;
+      }
+      .how .step b { display: block; color: var(--ink); font-family: "Baloo 2", sans-serif; font-size: 1rem; margin-bottom: 2px; }
+      .how .num {
+        display: inline-grid; place-items: center; flex: none;
+        width: 24px; height: 24px; border-radius: 50%;
+        background: var(--gold); color: #17233b; font-weight: 900; font-size: 0.85rem; margin-bottom: 6px;
+      }
+      @media (max-width: 520px) { .how { grid-template-columns: 1fr; } .how .step { display: flex; gap: 10px; align-items: flex-start; } }
+
+      .panel {
+        background: var(--panel); border: 2px solid var(--line); border-radius: 22px;
+        padding: 18px; box-shadow: var(--shadow); margin-bottom: 14px;
+      }
+      .panel h2 { margin: 0 0 12px; font-size: 1.25rem; }
+      .role-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+      .role-btn {
+        border: 3px solid var(--line); background: var(--panel-2); color: var(--ink);
+        border-radius: 16px; padding: 12px 8px; font-weight: 900; font-size: 1.05rem;
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+      }
+      .role-btn .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+      .role-btn[data-role="mithran"] .dot { background: var(--coral); }
+      .role-btn[data-role="mom"] .dot { background: var(--teal); }
+      .role-btn[aria-pressed="true"][data-role="mithran"] { border-color: var(--coral); background: var(--coral-soft); }
+      .role-btn[aria-pressed="true"][data-role="mom"] { border-color: var(--teal); background: var(--teal-soft); }
+      .big-btn {
+        width: 100%; border: none; border-radius: 16px;
+        padding: 14px 18px; font-family: "Baloo 2", sans-serif;
+        font-size: 1.2rem; font-weight: 800; color: #fff;
+        transition: transform 0.08s ease;
+      }
+      .big-btn:active { transform: scale(0.98); }
+      .big-btn.create { background: var(--coral); }
+      .big-btn.join { background: var(--teal); }
+      .big-btn.start { background: var(--good); }
+      .big-btn.gold { background: var(--gold); color: #17233b; }
+      .or-divider {
+        display: flex; align-items: center; gap: 12px; color: var(--muted);
+        font-weight: 900; font-size: 0.85rem; letter-spacing: 0.1em; margin: 16px 0;
+      }
+      .or-divider::before, .or-divider::after { content: ""; flex: 1; height: 2px; background: var(--line); border-radius: 2px; }
+      .join-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+      .join-row .big-btn { width: auto; padding-left: 26px; padding-right: 26px; }
+      input[type="text"] {
+        width: 100%; min-height: 54px;
+        border: 3px solid var(--line); border-radius: 16px;
+        background: var(--panel-2); color: var(--ink);
+        padding: 10px 16px; font-weight: 800; font-size: 1.05rem;
+      }
+      input[type="text"]::placeholder { color: var(--muted); font-weight: 700; }
+      #join-code {
+        text-transform: uppercase; letter-spacing: 0.35em; text-align: center;
+        font-family: "Baloo 2", sans-serif; font-size: 1.5rem;
+      }
+      .ghost-btn {
+        width: 100%; background: transparent; border: 2px dashed var(--line);
+        color: var(--muted); border-radius: 16px; padding: 12px;
+        font-weight: 900; font-size: 1rem;
+      }
+      .error-box {
+        background: var(--bad-soft); border: 2px solid var(--coral);
+        border-radius: 14px; padding: 12px 16px; font-weight: 800; margin-bottom: 14px;
+      }
+
+      /* ---------- Lobby ---------- */
+      .room-code-wrap { text-align: center; margin-bottom: 16px; }
+      .room-code-label { font-weight: 900; color: var(--muted); letter-spacing: 0.1em; font-size: 0.8rem; }
+      .room-code {
+        font-family: "Baloo 2", sans-serif; font-size: clamp(3rem, 14vw, 4.2rem);
+        font-weight: 800; letter-spacing: 0.18em; line-height: 1.1; margin-left: 0.18em;
+      }
+      .copy-btn {
+        min-height: 42px; border-radius: 999px; border: 2px solid var(--line);
+        background: var(--panel); color: var(--ink); font-weight: 900; padding: 6px 18px;
+      }
+      .lobby-players { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+      .lobby-player {
+        border: 3px solid var(--line); border-radius: 18px; padding: 14px 10px;
+        text-align: center; background: var(--panel);
+      }
+      .lobby-player.mithran { border-color: var(--coral); }
+      .lobby-player.mom { border-color: var(--teal); }
+      .lobby-player .avatar { width: 52px; height: 52px; font-size: 1.5rem; }
+      .lobby-player .pname { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.15rem; }
+      .lobby-player .pstatus { font-weight: 800; font-size: 0.85rem; color: var(--muted); margin-top: 2px; }
+      .lobby-player .pstatus.ready { color: var(--good); }
+      .custom-block { margin-bottom: 16px; }
+      .custom-block:last-child { margin-bottom: 0; }
+      .custom-block h3 { margin: 0 0 4px; font-family: "Baloo 2", sans-serif; font-size: 1.1rem; }
+      .custom-hint { color: var(--muted); font-weight: 700; font-size: 0.88rem; margin: 0 0 10px; line-height: 1.4; }
+      .custom-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+      .custom-row button {
+        border: none; border-radius: 14px; padding: 0 20px;
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.05rem; color: #fff;
+      }
+      .custom-row button[data-add-custom="mithran"] { background: var(--coral); }
+      .custom-row button[data-add-custom="mom"] { background: var(--teal); }
+      .custom-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+      .custom-list li {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--panel-2); border: 2px solid var(--line);
+        border-radius: 12px; padding: 8px 8px 8px 14px; font-weight: 800;
+      }
+      .custom-list li span { flex: 1; overflow-wrap: anywhere; }
+      .custom-list .remove-btn {
+        min-height: 40px; min-width: 44px; border: none; border-radius: 10px;
+        background: var(--bad-soft); color: var(--coral-dark); font-weight: 900; font-size: 1rem;
+      }
+      .opp-note { font-weight: 800; color: var(--muted); margin: 12px 0 0; }
+      .lobby-wait { text-align: center; font-weight: 900; color: var(--muted); margin: 6px 0 0; }
+      .leave-link {
+        display: block; margin: 16px auto 0; background: none; border: none;
+        color: var(--muted); font-weight: 900; text-decoration: underline;
+        min-height: 44px; padding: 8px 16px;
+      }
+
+      /* ---------- Game ---------- */
+      .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; margin-bottom: 12px; }
+      .score-box {
+        border-radius: 18px; padding: 10px 12px; text-align: center; color: #fff;
+      }
+      .score-box.mithran { background: var(--coral); }
+      .score-box.mom { background: var(--teal); }
+      .score-box .sname { font-weight: 900; font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; }
+      .score-box .sscore { font-family: "Baloo 2", sans-serif; font-size: 2rem; font-weight: 800; line-height: 1.05; }
+      .score-box .sscore.pop { animation: pop 0.45s ease; }
+      .round-box {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        background: var(--panel); border: 2px solid var(--line); border-radius: 18px; padding: 6px 14px;
+      }
+      .round-box .rlabel { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.1em; color: var(--muted); }
+      .round-box .rnum { font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.25rem; line-height: 1.1; white-space: nowrap; }
+      .progress { display: flex; gap: 5px; justify-content: center; margin-bottom: 16px; }
+      .progress .pdot { width: 22px; height: 8px; border-radius: 99px; background: var(--line); }
+      .progress .pdot.done { background: var(--gold); }
+      .progress .pdot.now { background: var(--ink); }
+      .question-card {
+        background: var(--panel); border: 3px solid var(--line); border-radius: 24px;
+        padding: 20px; box-shadow: var(--shadow); margin-bottom: 14px; text-align: center;
+      }
+      .question-card.about-mithran { border-color: var(--coral); }
+      .question-card.about-mom { border-color: var(--teal); }
+      .q-meta { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+      .chip {
+        font-weight: 900; font-size: 0.8rem; letter-spacing: 0.05em;
+        border-radius: 999px; padding: 5px 13px; background: var(--panel-2);
+        border: 2px solid var(--line); color: var(--muted);
+      }
+      .chip.about-mithran { background: var(--coral-soft); border-color: var(--coral); color: var(--coral-dark); }
+      .chip.about-mom { background: var(--teal-soft); border-color: var(--teal); color: var(--teal-dark); }
+      .question-text {
+        font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: clamp(1.5rem, 6vw, 2.05rem); line-height: 1.2; margin: 0 0 8px;
+        overflow-wrap: anywhere;
+      }
+      .q-prompt { color: var(--muted); font-weight: 800; margin: 0; line-height: 1.45; }
+      .locked-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+      .locked-pill {
+        text-align: center; font-weight: 900; border-radius: 999px; padding: 10px 8px;
+        border: 2px dashed var(--line); color: var(--muted); background: var(--panel);
+        font-size: 0.92rem;
+      }
+      .locked-pill.is-locked { border-style: solid; border-color: var(--good); background: var(--good-soft); color: var(--good); }
+      .answer-form { display: grid; gap: 10px; }
+      .answer-form label { font-weight: 900; }
+      .locked-msg {
+        text-align: center; background: var(--good-soft); border: 2px solid var(--good);
+        border-radius: 18px; padding: 20px 16px; font-weight: 900; font-size: 1.1rem;
+      }
+      .locked-msg .sub { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+      .waiting-dots::after { content: ""; animation: dots 1.4s steps(4) infinite; }
+      @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+      .pass-msg {
+        text-align: center; background: var(--gold-soft); border: 2px solid var(--gold);
+        border-radius: 18px; padding: 20px 16px; font-weight: 900; font-size: 1.15rem; margin-bottom: 12px;
+      }
+      .reveal-banner {
+        text-align: center; font-family: "Baloo 2", sans-serif; font-weight: 800;
+        font-size: clamp(1.6rem, 7vw, 2.2rem); margin: 4px 0 14px; line-height: 1.15;
+      }
+      .reveal-banner.match { color: var(--good); }
+      .reveal-banner.miss { color: var(--muted); }
+      .reveal-banner .sub { display: block; font-family: "Nunito", sans-serif; font-size: 1rem; font-weight: 900; color: var(--muted); margin-top: 4px; }
+      .answer-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+      .answer-card {
+        border-radius: 18px; padding: 16px 12px; text-align: center;
+        border: 3px solid var(--line); background: var(--panel);
+        animation: flip-in 0.5s ease both;
+      }
+      .answer-card.mithran { border-color: var(--coral); background: var(--coral-soft); }
+      .answer-card.mom { border-color: var(--teal); background: var(--teal-soft); }
+      .answer-card:nth-child(2) { animation-delay: 0.12s; }
+      .answer-card .alabel { font-size: 0.78rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+      .answer-card .avalue {
+        font-family: "Baloo 2", sans-serif; font-weight: 800; font-size: 1.45rem;
+        line-height: 1.2; margin-top: 6px; overflow-wrap: anywhere;
+      }
+      @keyframes flip-in {
+        from { transform: rotateX(80deg) scale(0.92); opacity: 0; }
+        to { transform: rotateX(0) scale(1); opacity: 1; }
+      }
+      @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+      .override-btn {
+        width: 100%; background: var(--panel); border: 2px solid var(--line);
+        color: var(--muted); border-radius: 14px; padding: 10px;
+        font-weight: 900; margin-bottom: 10px;
+      }
+
+      /* ---------- Final ---------- */
+      .final-hero { text-align: center; padding: 10px 0 4px; }
+      .final-hero svg { width: 110px; height: 82px; animation: crown-bob 1.6s ease-in-out infinite; }
+      @keyframes crown-bob { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-9px) rotate(3deg); } }
+      .final-hero h2 { font-size: clamp(1.9rem, 8vw, 2.6rem); margin: 6px 0 4px; line-height: 1.1; }
+      .final-hero p { color: var(--muted); font-weight: 800; margin: 0 0 18px; }
+      .final-score { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-bottom: 18px; }
+      .final-score .score-box .sscore { font-size: 2.6rem; }
+      .final-score .dash { font-family: "Baloo 2", sans-serif; font-size: 1.6rem; font-weight: 800; color: var(--muted); }
+      .recap { display: grid; gap: 10px; margin-bottom: 18px; }
+      .recap-item {
+        background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 13px 15px;
+      }
+      .recap-item .rq { font-weight: 900; margin-bottom: 6px; overflow-wrap: anywhere; }
+      .recap-item .rq .rcat { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; display: block; }
+      .recap-item .ra { color: var(--muted); font-weight: 700; font-size: 0.94rem; line-height: 1.5; overflow-wrap: anywhere; }
+      .recap-item .ra b { color: var(--ink); }
+      .recap-item .rresult { font-weight: 900; font-size: 0.9rem; margin-top: 6px; }
+      .recap-item .rresult.match { color: var(--good); }
+      .recap-item .rresult.miss { color: var(--muted); }
+      .final-actions { display: grid; gap: 10px; }
+
+      #toast {
+        position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+        transform: translateX(-50%) translateY(80px);
+        background: var(--ink); color: var(--bg);
+        font-weight: 900; border-radius: 999px; padding: 12px 22px;
+        box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+        transition: transform 0.25s ease, opacity 0.25s ease;
+        max-width: calc(100vw - 32px); text-align: center; z-index: 50;
+      }
+      #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+      #confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 40; }
+      #confetti .piece {
+        position: absolute; top: -16px; width: 10px; height: 16px; border-radius: 3px;
+        animation: fall linear forwards;
+      }
+      @keyframes fall {
+        to { transform: translateY(110dvh) rotate(680deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        #confetti { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <span class="pill"><span class="c">MITHRAN</span> vs <span class="t">MOM</span></span>
+        <button class="sound-btn" id="sound-btn" type="button" aria-pressed="true">Sound: on</button>
+      </div>
+
+      <div id="conn-banner" hidden>
+        <span id="conn-banner-text"></span>
+        <button id="conn-banner-btn" type="button">Leave</button>
+      </div>
+
+      <!-- ============ HOME ============ -->
+      <main>
+        <section id="screen-home">
+          <div class="versus" aria-hidden="true">
+            <div class="player-card mithran">
+              <div class="avatar mithran">M</div>
+              <div class="pname">Mithran</div>
+              <div class="ptag">The challenger</div>
+            </div>
+            <div class="vs-mid">
+              <svg viewBox="0 0 64 48" role="img" aria-label="Crown">
+                <path d="M6 40 L2 12 L20 26 L32 6 L44 26 L62 12 L58 40 Z" fill="#f2b705" stroke="#c98f04" stroke-width="3" stroke-linejoin="round"/>
+                <rect x="6" y="40" width="52" height="6" rx="3" fill="#c98f04"/>
+              </svg>
+              <div class="vs-badge">VS</div>
+            </div>
+            <div class="player-card mom">
+              <div class="avatar mom">M</div>
+              <div class="pname">Mom</div>
+              <div class="ptag">The champion?</div>
+            </div>
+          </div>
+
+          <h1>Who knows who best?</h1>
+          <p class="lede">
+            10 rounds of questions about each other. Answer secretly on your own phone,
+            then reveal at the same time. Match the real answer to score a point.
+            Winner takes the crown.
+          </p>
+
+          <div class="how">
+            <div class="step"><span class="num">1</span><div><b>One phone makes a room</b>The other phone joins with the 4-letter code.</div></div>
+            <div class="step"><span class="num">2</span><div><b>Answer in secret</b>Questions swap between Mithran and Mom. The guesser scores when the guess matches.</div></div>
+            <div class="step"><span class="num">3</span><div><b>Add custom questions</b>Write your own about yourself so the other player can't guess them all.</div></div>
+          </div>
+
+          <div class="error-box" id="home-error" hidden role="alert"></div>
+
+          <div class="panel">
+            <h2>Play on two phones</h2>
+            <div class="role-picker" role="group" aria-label="Who are you?">
+              <button class="role-btn" type="button" data-role="mithran" aria-pressed="true"><span class="dot"></span>I'm Mithran</button>
+              <button class="role-btn" type="button" data-role="mom" aria-pressed="false"><span class="dot"></span>I'm Mom</button>
+            </div>
+            <button class="big-btn create" id="create-btn" type="button">Create a room</button>
+            <div class="or-divider">OR JOIN</div>
+            <form class="join-row" id="join-form">
+              <input type="text" id="join-code" maxlength="4" autocomplete="off" autocapitalize="characters"
+                     placeholder="CODE" aria-label="4-letter room code" />
+              <button class="big-btn join" type="submit">Join</button>
+            </form>
+          </div>
+
+          <button class="ghost-btn" id="local-btn" type="button">Only one phone? Play pass-and-play</button>
+        </section>
+
+        <!-- ============ LOBBY ============ -->
+        <section id="screen-lobby" hidden>
+          <div class="room-code-wrap" id="room-code-wrap">
+            <div class="room-code-label" id="room-code-label">ROOM CODE — TELL THE OTHER PHONE</div>
+            <div class="room-code" id="room-code">----</div>
+            <button class="copy-btn" id="copy-code-btn" type="button">Copy code</button>
+          </div>
+
+          <div class="lobby-players">
+            <div class="lobby-player mithran">
+              <div class="avatar mithran">M</div>
+              <div class="pname">Mithran</div>
+              <div class="pstatus" id="status-mithran">Waiting…</div>
+            </div>
+            <div class="lobby-player mom">
+              <div class="avatar mom">M</div>
+              <div class="pname">Mom</div>
+              <div class="pstatus" id="status-mom">Waiting…</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>Custom questions</h2>
+            <div id="custom-blocks"></div>
+            <p class="opp-note" id="opp-note" hidden></p>
+          </div>
+
+          <button class="big-btn start" id="start-btn" type="button" disabled>Start the game</button>
+          <p class="lobby-wait" id="lobby-wait"></p>
+          <button class="leave-link" type="button" data-leave>Leave room</button>
+        </section>
+
+        <!-- ============ GAME ============ -->
+        <section id="screen-game" hidden>
+          <div class="scoreboard">
+            <div class="score-box mithran">
+              <div class="sname">Mithran</div>
+              <div class="sscore" id="score-mithran">0</div>
+            </div>
+            <div class="round-box">
+              <div class="rlabel">ROUND</div>
+              <div class="rnum" id="round-num">1 / 10</div>
+            </div>
+            <div class="score-box mom">
+              <div class="sname">Mom</div>
+              <div class="sscore" id="score-mom">0</div>
+            </div>
+          </div>
+          <div class="progress" id="progress" aria-hidden="true"></div>
+
+          <div class="question-card" id="question-card">
+            <div class="q-meta">
+              <span class="chip" id="q-about">About Mithran</span>
+              <span class="chip" id="q-category">Category</span>
+            </div>
+            <p class="question-text" id="q-text"></p>
+            <p class="q-prompt" id="q-prompt"></p>
+          </div>
+
+          <div class="locked-row" id="locked-row">
+            <div class="locked-pill" id="locked-mithran">Mithran is thinking…</div>
+            <div class="locked-pill" id="locked-mom">Mom is thinking…</div>
+          </div>
+
+          <div id="answer-area" aria-live="polite"></div>
+          <button class="leave-link" type="button" data-leave>Leave game</button>
+        </section>
+
+        <!-- ============ FINAL ============ -->
+        <section id="screen-final" hidden>
+          <div class="final-hero">
+            <svg viewBox="0 0 64 48" role="img" aria-label="Winner's crown">
+              <path d="M6 40 L2 12 L20 26 L32 6 L44 26 L62 12 L58 40 Z" fill="#f2b705" stroke="#c98f04" stroke-width="3" stroke-linejoin="round"/>
+              <rect x="6" y="40" width="52" height="6" rx="3" fill="#c98f04"/>
+              <circle cx="32" cy="30" r="4" fill="#f0503c"/>
+              <circle cx="16" cy="33" r="3" fill="#0b8f8c"/>
+              <circle cx="48" cy="33" r="3" fill="#0b8f8c"/>
+            </svg>
+            <h2 id="final-title">Winner!</h2>
+            <p id="final-sub"></p>
+          </div>
+          <div class="final-score">
+            <div class="score-box mithran">
+              <div class="sname">Mithran</div>
+              <div class="sscore" id="final-score-mithran">0</div>
+            </div>
+            <div class="dash">–</div>
+            <div class="score-box mom">
+              <div class="sname">Mom</div>
+              <div class="sscore" id="final-score-mom">0</div>
+            </div>
+          </div>
+          <div class="recap" id="recap"></div>
+          <div class="final-actions">
+            <button class="big-btn gold" id="play-again-btn" type="button">Play again</button>
+            <button class="ghost-btn" id="to-lobby-btn" type="button">Change custom questions</button>
+            <button class="leave-link" type="button" data-leave>Leave</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="confetti" aria-hidden="true"></div>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      "use strict";
+
+      /* ================= Data ================= */
+      var TOTAL_ROUNDS = 10;
+      var MAX_CUSTOM = 3;
+      var PEER_PREFIX = "who-knows-me-best-v1-";
+
+      var PRESETS = {
+        mithran: [
+          ["Fortnite", "What's Mithran's favorite Fortnite skin?"],
+          ["Snacks", "What's Mithran's favorite snack?"],
+          ["Drinks", "What's Mithran's favorite drink?"],
+          ["Colors", "What's Mithran's favorite color?"],
+          ["Sports", "What's Mithran's favorite sport to play?"],
+          ["School", "What's Mithran's favorite school subject?"],
+          ["Movies", "What's Mithran's favorite movie?"],
+          ["Music", "What's Mithran's favorite song right now?"],
+          ["Animals", "What's Mithran's favorite animal?"],
+          ["Superpowers", "If Mithran could have one superpower, what would it be?"],
+          ["Dream job", "What does Mithran want to be when he grows up?"],
+          ["Travel", "Where does Mithran most want to travel?"],
+          ["Video games", "What's Mithran's favorite video game besides Fortnite?"],
+          ["Breakfast", "What's Mithran's favorite breakfast?"],
+          ["Desserts", "What's Mithran's favorite ice cream flavor?"],
+          ["Weekends", "What's Mithran's favorite thing to do on the weekend?"],
+          ["Talents", "What is Mithran best at?"],
+          ["Books", "What's Mithran's favorite book?"],
+          ["YouTube", "What's Mithran's favorite YouTube channel to watch?"],
+          ["Seasons", "What's Mithran's favorite season?"],
+          ["Holidays", "What's Mithran's favorite holiday?"],
+          ["Dream pet", "If Mithran could have any pet, what would it be?"],
+          ["At home", "What's Mithran's favorite spot in the house?"],
+          ["Pizza", "What's Mithran's favorite pizza topping?"]
+        ],
+        mom: [
+          ["Snacks", "What's Mom's favorite snack?"],
+          ["Drinks", "What's Mom's favorite drink?"],
+          ["Colors", "What's Mom's favorite color?"],
+          ["Movies", "What's Mom's favorite movie?"],
+          ["Music", "What's Mom's favorite song right now?"],
+          ["Animals", "What's Mom's favorite animal?"],
+          ["Superpowers", "If Mom could have one superpower, what would it be?"],
+          ["Travel", "Where does Mom most want to travel?"],
+          ["Breakfast", "What's Mom's favorite breakfast?"],
+          ["Desserts", "What's Mom's favorite dessert?"],
+          ["Weekends", "What's Mom's favorite thing to do on the weekend?"],
+          ["Talents", "What is Mom best at?"],
+          ["Books", "What's Mom's favorite book?"],
+          ["TV shows", "What's Mom's favorite TV show?"],
+          ["Seasons", "What's Mom's favorite season?"],
+          ["Holidays", "What's Mom's favorite holiday?"],
+          ["Relaxing", "What's Mom's favorite way to relax?"],
+          ["Eating out", "What's Mom's favorite food to order at a restaurant?"],
+          ["Hobbies", "What's Mom's favorite hobby?"],
+          ["Flowers", "What's Mom's favorite flower?"],
+          ["Childhood", "What was Mom's favorite toy when she was a kid?"],
+          ["Dream home", "Where would Mom live if she could live anywhere?"],
+          ["Mornings", "What's the first thing Mom does in the morning?"],
+          ["Cooking", "What's Mom's favorite thing to cook?"]
+        ]
+      };
+
+      /* ================= State ================= */
+      var mode = null; // 'online' | 'local'
+      var myRole = "mithran";
+      var isHost = false;
+      var hostRole = null;
+      var guestRole = null;
+      var guestJoined = false;
+      var roomCode = null;
+      var peer = null;
+      var conn = null;
+      var sessionId = 0;
+      var joinTimer = null;
+      var joined = false; // guest: host accepted us
+
+      var customs = { mithran: [], mom: [] };
+      var game = null; // host/local authoritative game
+      var lastView = null; // latest rendered view (guest stores remote)
+      var localStep = "guess"; // local only: 'guess' | 'pass' | 'truth'
+      var answerAreaKey = "";
+      var lobbyBuiltFor = "";
+      var prevScores = { mithran: 0, mom: 0 };
+      var celebratedRound = -1;
+      var celebratedFinal = false;
+      var soundOn = true;
+      var audioCtx = null;
+
+      /* ================= Helpers ================= */
+      function $(id) { return document.getElementById(id); }
+      function other(role) { return role === "mithran" ? "mom" : "mithran"; }
+      function nameOf(role) { return role === "mithran" ? "Mithran" : "Mom"; }
+      function possOf(role) { return role === "mithran" ? "Mithran's" : "Mom's"; }
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      var toastTimer = null;
+      function toast(msg) {
+        var el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("show"); }, 3200);
+      }
+      function showScreen(name) {
+        ["home", "lobby", "game", "final"].forEach(function (s) {
+          $("screen-" + s).hidden = s !== name;
+        });
+        window.scrollTo(0, 0);
+      }
+      function showHomeError(msg) {
+        var el = $("home-error");
+        el.textContent = msg;
+        el.hidden = !msg;
+      }
+
+      /* ================= Sound & confetti ================= */
+      function beep(freq, delay, dur) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var t = audioCtx.currentTime + (delay || 0);
+          var osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.16, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + (dur || 0.18));
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(t); osc.stop(t + (dur || 0.18) + 0.02);
+        } catch (e) { /* sound is optional */ }
+      }
+      function soundLock() { beep(660, 0, 0.12); }
+      function soundMatch() { beep(523, 0); beep(659, 0.1); beep(784, 0.2, 0.3); }
+      function soundMiss() { beep(240, 0, 0.22); beep(196, 0.14, 0.28); }
+      function soundCrown() { [523, 659, 784, 1047].forEach(function (f, i) { beep(f, i * 0.13, 0.32); }); }
+
+      function confetti() {
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        var box = $("confetti");
+        var colors = ["#f0503c", "#0b8f8c", "#f2b705", "#3f7fbf"];
+        for (var i = 0; i < 42; i++) {
+          var p = document.createElement("div");
+          p.className = "piece";
+          p.style.left = Math.random() * 100 + "vw";
+          p.style.background = colors[i % colors.length];
+          p.style.animationDuration = 1.7 + Math.random() * 1.2 + "s";
+          p.style.animationDelay = Math.random() * 0.35 + "s";
+          p.style.transform = "rotate(" + Math.random() * 360 + "deg)";
+          box.appendChild(p);
+        }
+        setTimeout(function () { box.innerHTML = ""; }, 3600);
+      }
+
+      /* ================= Answer matching ================= */
+      var SYNONYMS = {
+        "pop": "soda", "coke": "soda", "cola": "soda",
+        "football": "soccer",
+        "television": "tv",
+        "bicycle": "bike",
+        "mother": "mom", "father": "dad",
+        "cellphone": "phone", "cell phone": "phone", "mobile": "phone"
+      };
+      function normalize(s) {
+        var t = String(s || "").toLowerCase()
+          .replace(/&/g, " and ")
+          .replace(/[^a-z0-9 ]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .replace(/^(a|an|the) /, "");
+        if (SYNONYMS[t]) t = SYNONYMS[t];
+        t = t.split(" ").map(function (w) {
+          if (w.length > 3 && /s$/.test(w) && !/ss$/.test(w)) return w.slice(0, -1);
+          return w;
+        }).join(" ");
+        return t;
+      }
+      function answersMatch(a, b) {
+        var x = normalize(a), y = normalize(b);
+        if (!x || !y) return false;
+        if (x === y) return true;
+        var shorter = x.length <= y.length ? x : y;
+        var longer = x.length <= y.length ? y : x;
+        if (shorter.length >= 3 && (" " + longer + " ").indexOf(" " + shorter + " ") !== -1) return true;
+        return false;
+      }
+
+      /* ================= Deck ================= */
+      function buildDeck() {
+        var usedCategories = {};
+        var queues = {};
+        ["mithran", "mom"].forEach(function (role) {
+          var perPerson = TOTAL_ROUNDS / 2;
+          var customItems = shuffle(customs[role].slice(0, MAX_CUSTOM)).map(function (q, i) {
+            return { subject: role, category: "Custom question", catKey: "custom-" + role + "-" + i, question: q };
+          });
+          var presets = shuffle(PRESETS[role]).map(function (p) {
+            return { subject: role, category: p[0], catKey: p[0].toLowerCase(), question: p[1] };
+          });
+          var picked = customItems.slice();
+          for (var i = 0; i < presets.length && picked.length < perPerson; i++) {
+            if (!usedCategories[presets[i].catKey]) {
+              usedCategories[presets[i].catKey] = true;
+              picked.push(presets[i]);
+            }
+          }
+          queues[role] = shuffle(picked);
+        });
+        var deck = [];
+        for (var r = 0; r < TOTAL_ROUNDS; r++) {
+          var subject = r % 2 === 0 ? "mithran" : "mom";
+          deck.push(queues[subject].shift());
+        }
+        return deck;
+      }
+
+      /* ================= Views ================= */
+      function makeView() {
+        var base = {
+          code: roomCode,
+          hostRole: hostRole,
+          guestJoined: mode === "local" ? true : guestJoined,
+          customCounts: { mithran: customs.mithran.length, mom: customs.mom.length }
+        };
+        if (!game) {
+          base.phase = "lobby";
+          return base;
+        }
+        base.phase = game.phase;
+        base.idx = game.idx;
+        base.total = TOTAL_ROUNDS;
+        base.item = game.phase === "final" ? null : game.deck[game.idx];
+        base.scores = { mithran: game.scores.mithran, mom: game.scores.mom };
+        base.locked = { mithran: !!game.locked.mithran, mom: !!game.locked.mom };
+        base.answers = game.phase === "reveal"
+          ? { mithran: game.answers.mithran, mom: game.answers.mom }
+          : null;
+        base.matched = game.matched;
+        base.history = game.history;
+        return base;
+      }
+      function broadcast() {
+        var view = makeView();
+        renderView(view);
+        if (mode === "online" && isHost && conn && conn.open) {
+          conn.send({ type: "state", view: view });
+        }
+      }
+      function renderView(view) {
+        lastView = view;
+        if (view.phase === "answering") celebratedRound = -1;
+        if (view.phase !== "final") celebratedFinal = false;
+        updateConnBanner();
+        if (view.phase === "lobby") {
+          showScreen("lobby");
+          renderLobby(view);
+        } else if (view.phase === "final") {
+          showScreen("final");
+          renderFinal(view);
+        } else {
+          showScreen("game");
+          renderGame(view);
+        }
+      }
+
+      function updateConnBanner() {
+        var banner = $("conn-banner");
+        var text = $("conn-banner-text");
+        if (mode === "online" && isHost && !guestJoined && guestRole && game) {
+          text.textContent = nameOf(guestRole) + "'s phone disconnected. They can rejoin with code " + roomCode + " — the game will pick up where it left off.";
+          banner.hidden = false;
+        } else if (mode === "online" && !isHost && joined && (!conn || !conn.open)) {
+          text.textContent = "Connection to the other phone was lost.";
+          banner.hidden = false;
+        } else {
+          banner.hidden = true;
+        }
+      }
+
+      /* ================= Lobby rendering ================= */
+      function customBlockHTML(role) {
+        var placeholder = role === "mithran"
+          ? "What's Mithran's secret talent?"
+          : "What's Mom's secret talent?";
+        var title = mode === "local"
+          ? possOf(role) + " custom questions"
+          : "Your custom questions (about you!)";
+        return (
+          '<div class="custom-block" data-custom-block="' + role + '">' +
+            "<h3>" + esc(title) + "</h3>" +
+            '<p class="custom-hint">Up to ' + MAX_CUSTOM + ". They stay hidden until they come up in the game. " +
+              "Use " + (role === "mithran" ? "Mithran's" : "Mom's") + " name in the question so it reads right on both phones.</p>" +
+            '<form class="custom-row" data-custom-form="' + role + '">' +
+              '<input type="text" id="custom-input-' + role + '" maxlength="90" autocomplete="off" ' +
+                'placeholder="' + esc(placeholder) + '" aria-label="' + esc(possOf(role)) + ' custom question" />' +
+              '<button type="submit" data-add-custom="' + role + '">Add</button>' +
+            "</form>" +
+            '<ul class="custom-list" id="custom-list-' + role + '"></ul>' +
+          "</div>"
+        );
+      }
+      function buildCustomBlocks() {
+        var key = sessionId + ":" + mode + ":" + myRole;
+        if (lobbyBuiltFor === key) return;
+        lobbyBuiltFor = key;
+        $("custom-blocks").innerHTML = mode === "local"
+          ? customBlockHTML("mithran") + customBlockHTML("mom")
+          : customBlockHTML(myRole);
+        renderCustomLists();
+      }
+      function renderCustomLists() {
+        ["mithran", "mom"].forEach(function (role) {
+          var list = $("custom-list-" + role);
+          if (!list) return;
+          list.innerHTML = customs[role].map(function (q, i) {
+            return "<li><span>" + esc(q) + '</span>' +
+              '<button type="button" class="remove-btn" data-remove-custom="' + role + '" data-idx="' + i +
+              '" aria-label="Remove this question">✕</button></li>';
+          }).join("");
+          var btn = document.querySelector('[data-add-custom="' + role + '"]');
+          if (btn) btn.disabled = customs[role].length >= MAX_CUSTOM;
+          var input = $("custom-input-" + role);
+          if (input) input.disabled = customs[role].length >= MAX_CUSTOM;
+        });
+      }
+      function renderLobby(view) {
+        buildCustomBlocks();
+        renderCustomLists();
+        $("room-code-wrap").hidden = mode === "local";
+        if (mode === "online") {
+          $("room-code").textContent = view.code || "----";
+          $("room-code-label").textContent = isHost
+            ? "ROOM CODE — TELL THE OTHER PHONE"
+            : "YOU'RE IN ROOM";
+          $("copy-code-btn").hidden = !isHost;
+        }
+        ["mithran", "mom"].forEach(function (role) {
+          var el = $("status-" + role);
+          var here = mode === "local" || role === hostRole || (view.guestJoined && role === guestRoleForView(view));
+          if (mode === "local") {
+            el.textContent = "Pass-and-play";
+            el.className = "pstatus ready";
+          } else if (here) {
+            el.textContent = role === myRole ? "That's you ✓" : "Joined ✓";
+            el.className = "pstatus ready";
+          } else {
+            el.textContent = "Waiting to join…";
+            el.className = "pstatus";
+          }
+        });
+        var oppNote = $("opp-note");
+        if (mode === "online") {
+          var opp = other(myRole);
+          var n = view.customCounts ? view.customCounts[opp] : 0;
+          oppNote.hidden = false;
+          oppNote.textContent = n === 0
+            ? nameOf(opp) + " hasn't added custom questions yet."
+            : nameOf(opp) + " added " + n + " custom question" + (n === 1 ? "" : "s") + " — hidden until they come up!";
+        } else {
+          oppNote.hidden = true;
+        }
+        var startBtn = $("start-btn");
+        var wait = $("lobby-wait");
+        if (mode === "local") {
+          startBtn.hidden = false;
+          startBtn.disabled = false;
+          startBtn.textContent = "Start the game";
+          wait.textContent = "10 rounds — Mithran and Mom take turns being guessed about.";
+        } else if (isHost) {
+          startBtn.hidden = false;
+          startBtn.disabled = !view.guestJoined;
+          startBtn.textContent = view.guestJoined ? "Start the game" : "Waiting for " + nameOf(other(myRole)) + "…";
+          wait.textContent = view.guestJoined
+            ? "Both phones are in. Add custom questions, then start when you're ready."
+            : "On the other phone, tap Join and enter the code above.";
+        } else {
+          startBtn.hidden = true;
+          wait.textContent = "You're in! Add your custom questions — " + nameOf(hostRole) + " will start the game.";
+        }
+      }
+      function guestRoleForView(view) {
+        if (mode === "online" && !isHost) return myRole;
+        return guestRole;
+      }
+
+      /* ================= Game rendering ================= */
+      function renderGame(view) {
+        var item = view.item;
+        if (!item) return;
+        // Scoreboard
+        ["mithran", "mom"].forEach(function (role) {
+          var el = $("score-" + role);
+          el.textContent = view.scores[role];
+          if (view.scores[role] !== prevScores[role]) {
+            el.classList.remove("pop");
+            void el.offsetWidth;
+            el.classList.add("pop");
+          }
+        });
+        prevScores = { mithran: view.scores.mithran, mom: view.scores.mom };
+        $("round-num").textContent = (view.idx + 1) + " / " + view.total;
+        var prog = "";
+        for (var i = 0; i < view.total; i++) {
+          prog += '<span class="pdot' + (i < view.idx ? " done" : i === view.idx ? " now" : "") + '"></span>';
+        }
+        $("progress").innerHTML = prog;
+
+        var card = $("question-card");
+        card.className = "question-card about-" + item.subject;
+        var about = $("q-about");
+        about.textContent = "About " + nameOf(item.subject);
+        about.className = "chip about-" + item.subject;
+        $("q-category").textContent = item.category;
+        $("q-text").textContent = item.question;
+
+        var guesser = other(item.subject);
+        var prompt = $("q-prompt");
+        if (view.phase === "reveal") {
+          prompt.textContent = "The answers are in!";
+        } else if (mode === "local") {
+          if (localStep === "guess") {
+            prompt.textContent = nameOf(guesser) + " guesses first — " + nameOf(item.subject) + ", no peeking!";
+          } else if (localStep === "pass") {
+            prompt.textContent = "Guess locked in. Hand the phone over!";
+          } else {
+            prompt.textContent = nameOf(item.subject) + ", write the real answer.";
+          }
+        } else if (myRole === item.subject) {
+          prompt.textContent = "Write the real answer — " + nameOf(guesser) + " is guessing it on the other phone.";
+        } else {
+          prompt.textContent = "Guess " + possOf(item.subject) + " answer! " + nameOf(item.subject) + " is writing the real one.";
+        }
+
+        // Locked pills (online only)
+        $("locked-row").hidden = mode === "local" || view.phase === "reveal";
+        ["mithran", "mom"].forEach(function (role) {
+          var pill = $("locked-" + role);
+          if (view.locked[role]) {
+            pill.textContent = nameOf(role) + " locked in ✓";
+            pill.className = "locked-pill is-locked";
+          } else {
+            pill.textContent = nameOf(role) + " is thinking…";
+            pill.className = "locked-pill";
+          }
+        });
+
+        renderAnswerArea(view, item, guesser);
+      }
+
+      function renderAnswerArea(view, item, guesser) {
+        var myLocked = mode === "online" && view.locked[myRole];
+        var key = view.phase + ":" + view.idx + ":" + (myLocked ? "locked" : "open") +
+          ":" + (mode === "local" ? localStep : "") +
+          ":" + (view.phase === "reveal" ? String(view.matched) : "");
+        if (key === answerAreaKey) return;
+        answerAreaKey = key;
+        var area = $("answer-area");
+
+        if (view.phase === "reveal") {
+          var scorer = guesser;
+          var banner = view.matched
+            ? '<div class="reveal-banner match">It\'s a match!<span class="sub">' + nameOf(scorer) + " knew it — +1 point</span></div>"
+            : '<div class="reveal-banner miss">No match!<span class="sub">' + nameOf(guesser) + " didn't guess it this time</span></div>";
+          area.innerHTML =
+            banner +
+            '<div class="answer-cards">' +
+              '<div class="answer-card ' + item.subject + '">' +
+                '<div class="alabel">Real answer · ' + esc(nameOf(item.subject)) + "</div>" +
+                '<div class="avalue">' + esc(view.answers[item.subject]) + "</div>" +
+              "</div>" +
+              '<div class="answer-card ' + guesser + '">' +
+                '<div class="alabel">Guess · ' + esc(nameOf(guesser)) + "</div>" +
+                '<div class="avalue">' + esc(view.answers[guesser]) + "</div>" +
+              "</div>" +
+            "</div>" +
+            '<button type="button" class="override-btn" id="override-btn">' +
+              (view.matched ? "Actually, those don't match — take the point back" : "Close enough — count it as a match") +
+            "</button>" +
+            '<button type="button" class="big-btn gold" id="next-btn">' +
+              (view.idx + 1 >= view.total ? "See who wins the crown" : "Next round") +
+            "</button>";
+          if (celebratedRound !== view.idx) {
+            celebratedRound = view.idx;
+            if (view.matched) { soundMatch(); confetti(); } else { soundMiss(); }
+          }
+          return;
+        }
+
+        // Answering phase
+        if (mode === "local" && localStep === "pass") {
+          area.innerHTML =
+            '<div class="pass-msg">Locked in! Pass the phone to ' + esc(nameOf(item.subject)) + ".</div>" +
+            '<button type="button" class="big-btn gold" id="pass-btn">I\'m ' + esc(nameOf(item.subject)) + " — my turn</button>";
+          return;
+        }
+        if (myLocked) {
+          area.innerHTML =
+            '<div class="locked-msg">Your answer is locked in ✓' +
+            '<div class="sub waiting-dots">Waiting for ' + esc(nameOf(other(myRole))) + "</div></div>";
+          return;
+        }
+        var turnRole = mode === "local" ? (localStep === "guess" ? guesser : item.subject) : myRole;
+        var label = turnRole === item.subject
+          ? possOf(item.subject) + " real answer"
+          : nameOf(guesser) + "'s guess";
+        area.innerHTML =
+          '<form class="answer-form" id="answer-form">' +
+            '<label for="answer-input">' + esc(label) + "</label>" +
+            '<input type="text" id="answer-input" maxlength="60" autocomplete="off" ' +
+              'placeholder="Type it here — keep it secret!" />' +
+            '<button type="submit" class="big-btn ' + (turnRole === "mithran" ? "create" : "join") + '">Lock it in</button>' +
+          "</form>";
+        var input = $("answer-input");
+        if (input && mode === "local") input.focus();
+      }
+
+      /* ================= Final rendering ================= */
+      function renderFinal(view) {
+        var m = view.scores.mithran, mo = view.scores.mom;
+        $("final-score-mithran").textContent = m;
+        $("final-score-mom").textContent = mo;
+        var title, sub;
+        if (m === mo) {
+          title = "It's a tie!";
+          sub = "You know each other equally well. Share the crown — or play again to break the tie.";
+        } else {
+          var winner = m > mo ? "mithran" : "mom";
+          var loser = other(winner);
+          title = nameOf(winner) + " wins the crown!";
+          sub = nameOf(winner) + " knows " + nameOf(loser) + " best, " +
+            Math.max(m, mo) + " to " + Math.min(m, mo) + ".";
+        }
+        $("final-title").textContent = title;
+        $("final-sub").textContent = sub;
+        $("recap").innerHTML = view.history.map(function (h, i) {
+          var guesser = other(h.subject);
+          return '<div class="recap-item">' +
+            '<div class="rq"><span class="rcat">Round ' + (i + 1) + " · " + esc(h.category) + "</span>" + esc(h.question) + "</div>" +
+            '<div class="ra">Real answer (' + esc(nameOf(h.subject)) + "): <b>" + esc(h.answers[h.subject]) + "</b><br>" +
+            "Guess (" + esc(nameOf(guesser)) + "): <b>" + esc(h.answers[guesser]) + "</b></div>" +
+            '<div class="rresult ' + (h.matched ? "match" : "miss") + '">' +
+              (h.matched ? "✓ Match — " + esc(nameOf(guesser)) + " scored" : "No match") +
+            "</div></div>";
+        }).join("");
+        if (!celebratedFinal) {
+          celebratedFinal = true;
+          soundCrown();
+          confetti();
+        }
+      }
+
+      /* ================= Game actions (host/local authoritative) ================= */
+      function startGame() {
+        game = {
+          deck: buildDeck(),
+          idx: 0,
+          scores: { mithran: 0, mom: 0 },
+          answers: { mithran: null, mom: null },
+          locked: { mithran: false, mom: false },
+          phase: "answering",
+          matched: null,
+          history: []
+        };
+        localStep = "guess";
+        answerAreaKey = "";
+        celebratedRound = -1;
+        celebratedFinal = false;
+        prevScores = { mithran: 0, mom: 0 };
+        broadcast();
+      }
+      function hostReceiveAnswer(role, round, text) {
+        if (!game || game.phase !== "answering" || game.idx !== round) return;
+        if (game.locked[role]) return;
+        game.answers[role] = text;
+        game.locked[role] = true;
+        if (game.locked.mithran && game.locked.mom) {
+          var item = game.deck[game.idx];
+          var guesser = other(item.subject);
+          game.matched = answersMatch(game.answers[item.subject], game.answers[guesser]);
+          if (game.matched) game.scores[guesser] += 1;
+          game.history.push({
+            subject: item.subject,
+            category: item.category,
+            question: item.question,
+            answers: { mithran: game.answers.mithran, mom: game.answers.mom },
+            matched: game.matched
+          });
+          game.phase = "reveal";
+        }
+        broadcast();
+      }
+      function hostToggleMatch(round) {
+        if (!game || game.phase !== "reveal" || game.idx !== round) return;
+        var item = game.deck[game.idx];
+        var guesser = other(item.subject);
+        game.matched = !game.matched;
+        game.scores[guesser] += game.matched ? 1 : -1;
+        if (game.history.length) game.history[game.history.length - 1].matched = game.matched;
+        broadcast();
+      }
+      function hostNext(round) {
+        if (!game || game.phase !== "reveal" || game.idx !== round) return;
+        if (game.idx + 1 >= TOTAL_ROUNDS) {
+          game.phase = "final";
+        } else {
+          game.idx += 1;
+          game.answers = { mithran: null, mom: null };
+          game.locked = { mithran: false, mom: false };
+          game.matched = null;
+          game.phase = "answering";
+          localStep = "guess";
+        }
+        answerAreaKey = "";
+        broadcast();
+      }
+      function hostToLobby() {
+        game = null;
+        answerAreaKey = "";
+        celebratedFinal = false;
+        broadcast();
+      }
+
+      /* Routing: guest sends requests, host/local executes */
+      function sendToHost(msg) {
+        if (conn && conn.open) conn.send(msg);
+      }
+      function submitAnswer(text) {
+        text = String(text || "").trim();
+        if (!text) { toast("Type an answer first!"); return; }
+        soundLock();
+        if (mode === "local") {
+          var item = game.deck[game.idx];
+          var guesser = other(item.subject);
+          if (localStep === "guess") {
+            game.answers[guesser] = text;
+            game.locked[guesser] = true;
+            localStep = "pass";
+            broadcast();
+          } else if (localStep === "truth") {
+            hostReceiveAnswer(item.subject, game.idx, text);
+          }
+        } else if (isHost) {
+          hostReceiveAnswer(myRole, game.idx, text);
+        } else {
+          // Optimistically show locked state
+          if (lastView) {
+            lastView.locked[myRole] = true;
+            renderView(lastView);
+          }
+          sendToHost({ type: "answer", round: lastView ? lastView.idx : 0, text: text });
+        }
+      }
+      function requestToggleMatch() {
+        if (mode === "local" || isHost) hostToggleMatch(game.idx);
+        else sendToHost({ type: "toggleMatch", round: lastView.idx });
+      }
+      function requestNext() {
+        if (mode === "local" || isHost) hostNext(game.idx);
+        else sendToHost({ type: "next", round: lastView.idx });
+      }
+      function requestPlayAgain() {
+        if (mode === "local" || isHost) startGame();
+        else sendToHost({ type: "playAgain" });
+      }
+      function requestToLobby() {
+        if (mode === "local" || isHost) hostToLobby();
+        else sendToHost({ type: "toLobby" });
+      }
+
+      /* ================= Custom questions ================= */
+      function addCustom(role, raw) {
+        var q = String(raw || "").trim().replace(/\s+/g, " ");
+        if (q.length < 8) { toast("Make the question a bit longer!"); return false; }
+        if (!/[?]$/.test(q)) q += "?";
+        if (customs[role].length >= MAX_CUSTOM) { toast("That's already " + MAX_CUSTOM + " custom questions."); return false; }
+        var dup = customs[role].some(function (c) { return c.toLowerCase() === q.toLowerCase(); });
+        if (dup) { toast("You already added that one!"); return false; }
+        customs[role].push(q);
+        syncCustoms(role);
+        return true;
+      }
+      function removeCustom(role, idx) {
+        customs[role].splice(idx, 1);
+        syncCustoms(role);
+      }
+      function syncCustoms(role) {
+        renderCustomLists();
+        if (mode === "online" && !isHost && role === myRole) {
+          sendToHost({ type: "customs", list: customs[myRole].slice() });
+        } else if (mode === "online" && isHost) {
+          broadcast(); // share updated counts
+        }
+      }
+
+      /* ================= Online: host ================= */
+      function randomCode() {
+        var letters = "ABCDEFGHJKMNPQRSTUVWXYZ";
+        var code = "";
+        for (var i = 0; i < 4; i++) code += letters[Math.floor(Math.random() * letters.length)];
+        return code;
+      }
+      function peerAvailable() { return typeof Peer !== "undefined"; }
+
+      function createRoom() {
+        if (!peerAvailable()) {
+          showHomeError("The two-phone connection couldn't load. Check your internet, or play pass-and-play below.");
+          return;
+        }
+        showHomeError("");
+        sessionId++;
+        mode = "online";
+        isHost = true;
+        hostRole = myRole;
+        guestRole = null;
+        guestJoined = false;
+        game = null;
+        customs = { mithran: [], mom: [] };
+        $("create-btn").disabled = true;
+        $("create-btn").textContent = "Making your room…";
+        tryHostCode(0);
+      }
+      function tryHostCode(attempt) {
+        roomCode = randomCode();
+        peer = new Peer(PEER_PREFIX + roomCode);
+        var opened = false;
+        peer.on("open", function () {
+          opened = true;
+          resetCreateBtn();
+          broadcast(); // shows lobby
+          toast("Room ready! Code: " + roomCode);
+        });
+        peer.on("connection", function (c) { handleIncoming(c); });
+        peer.on("error", function (err) {
+          if (err.type === "unavailable-id" && attempt < 6) {
+            try { peer.destroy(); } catch (e) {}
+            tryHostCode(attempt + 1);
+          } else if (!opened) {
+            resetCreateBtn();
+            leaveToHome("Couldn't create a room. Check your internet and try again.");
+          } else {
+            toast("Connection hiccup — hang tight.");
+          }
+        });
+        var thisPeer = peer;
+        setTimeout(function () {
+          if (!opened && peer === thisPeer && mode === "online" && isHost) {
+            resetCreateBtn();
+            leaveToHome("Couldn't create a room. Check your internet and try again.");
+          }
+        }, 15000);
+      }
+      function resetCreateBtn() {
+        $("create-btn").disabled = false;
+        $("create-btn").textContent = "Create a room";
+      }
+      function handleIncoming(c) {
+        c.on("data", function (msg) {
+          if (!msg || typeof msg !== "object") return;
+          if (msg.type === "join") {
+            if (msg.role === hostRole) {
+              c.send({ type: "error", message: nameOf(hostRole) + " already made this room. Pick \"I'm " + nameOf(other(hostRole)) + "\" and join again." });
+              setTimeout(function () { try { c.close(); } catch (e) {} }, 400);
+              return;
+            }
+            if (guestJoined && conn && conn.open) {
+              c.send({ type: "error", message: "That room already has two players." });
+              setTimeout(function () { try { c.close(); } catch (e) {} }, 400);
+              return;
+            }
+            if (game && guestRole && msg.role !== guestRole) {
+              c.send({ type: "error", message: "This game is waiting for " + nameOf(guestRole) + " to rejoin." });
+              setTimeout(function () { try { c.close(); } catch (e) {} }, 400);
+              return;
+            }
+            conn = c;
+            guestRole = msg.role;
+            guestJoined = true;
+            toast(nameOf(guestRole) + " joined!");
+            broadcast();
+            return;
+          }
+          if (c !== conn) return; // only the accepted guest can play
+          if (msg.type === "customs" && Array.isArray(msg.list)) {
+            customs[guestRole] = msg.list.slice(0, MAX_CUSTOM).map(function (q) {
+              return String(q).slice(0, 90);
+            });
+            if (!game) broadcast();
+          } else if (msg.type === "answer") {
+            hostReceiveAnswer(guestRole, msg.round, String(msg.text || "").slice(0, 60));
+          } else if (msg.type === "toggleMatch") {
+            hostToggleMatch(msg.round);
+          } else if (msg.type === "next") {
+            hostNext(msg.round);
+          } else if (msg.type === "playAgain") {
+            if (game && game.phase === "final") startGame();
+          } else if (msg.type === "toLobby") {
+            if (game && game.phase === "final") hostToLobby();
+          }
+        });
+        c.on("close", function () {
+          if (c === conn) {
+            guestJoined = false;
+            conn = null;
+            if (!game) guestRole = null;
+            if (game) toast(nameOf(guestRole) + "'s phone disconnected.");
+            broadcast();
+          }
+        });
+        c.on("error", function () { /* close handler covers it */ });
+      }
+
+      /* ================= Online: guest ================= */
+      function joinRoom(code) {
+        if (!peerAvailable()) {
+          showHomeError("The two-phone connection couldn't load. Check your internet, or play pass-and-play below.");
+          return;
+        }
+        code = String(code || "").toUpperCase().replace(/[^A-Z]/g, "");
+        if (code.length !== 4) {
+          showHomeError("Enter the 4-letter room code from the other phone.");
+          return;
+        }
+        showHomeError("");
+        sessionId++;
+        mode = "online";
+        isHost = false;
+        hostRole = other(myRole);
+        guestRole = myRole;
+        roomCode = code;
+        game = null;
+        joined = false;
+        customs = { mithran: [], mom: [] };
+        var joinBtn = document.querySelector("#join-form .big-btn");
+        joinBtn.disabled = true;
+        joinBtn.textContent = "Joining…";
+
+        peer = new Peer();
+        peer.on("open", function () {
+          conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+          conn.on("open", function () {
+            conn.send({ type: "join", role: myRole });
+          });
+          conn.on("data", function (msg) {
+            if (!msg || typeof msg !== "object") return;
+            if (msg.type === "error") {
+              leaveToHome(msg.message);
+            } else if (msg.type === "state") {
+              if (!joined) {
+                joined = true;
+                clearTimeout(joinTimer);
+                resetJoinBtn();
+                toast("You're in!");
+              }
+              // Host is authoritative for their role
+              if (msg.view.hostRole) hostRole = msg.view.hostRole;
+              renderView(msg.view);
+            }
+          });
+          conn.on("close", function () {
+            if (joined) updateConnBanner();
+          });
+          conn.on("error", function () {
+            if (!joined) leaveToHome("Couldn't connect to that room. Check the code and try again.");
+          });
+        });
+        peer.on("error", function (err) {
+          if (!joined) {
+            if (err.type === "peer-unavailable") {
+              leaveToHome("No room with code " + code + ". Check the letters and try again.");
+            } else {
+              leaveToHome("Couldn't connect. Check your internet and try again.");
+            }
+          }
+        });
+        clearTimeout(joinTimer);
+        joinTimer = setTimeout(function () {
+          if (!joined && mode === "online" && !isHost) {
+            leaveToHome("Couldn't find that room. Make sure the other phone created it, then check the code.");
+          }
+        }, 15000);
+      }
+      function resetJoinBtn() {
+        var joinBtn = document.querySelector("#join-form .big-btn");
+        joinBtn.disabled = false;
+        joinBtn.textContent = "Join";
+      }
+
+      /* ================= Local ================= */
+      function startLocal() {
+        sessionId++;
+        mode = "local";
+        isHost = true;
+        hostRole = "mithran";
+        guestRole = "mom";
+        guestJoined = true;
+        roomCode = null;
+        game = null;
+        customs = { mithran: [], mom: [] };
+        broadcast();
+      }
+
+      /* ================= Leave ================= */
+      function leaveToHome(errorMsg) {
+        sessionId++;
+        clearTimeout(joinTimer);
+        try { if (conn) conn.close(); } catch (e) {}
+        try { if (peer) peer.destroy(); } catch (e) {}
+        peer = null; conn = null;
+        mode = null; isHost = false; hostRole = null; guestRole = null;
+        guestJoined = false; joined = false; roomCode = null; game = null;
+        lastView = null; answerAreaKey = ""; lobbyBuiltFor = "";
+        celebratedFinal = false;
+        resetCreateBtn();
+        resetJoinBtn();
+        $("conn-banner").hidden = true;
+        showScreen("home");
+        showHomeError(errorMsg || "");
+      }
+
+      /* ================= Wire up UI ================= */
+      document.querySelectorAll(".role-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          myRole = btn.getAttribute("data-role");
+          document.querySelectorAll(".role-btn").forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          beep(520, 0, 0.08);
+        });
+      });
+      $("create-btn").addEventListener("click", createRoom);
+      $("local-btn").addEventListener("click", startLocal);
+      $("join-code").addEventListener("input", function (e) {
+        e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+      });
+      $("join-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        joinRoom($("join-code").value);
+      });
+      $("copy-code-btn").addEventListener("click", function () {
+        var done = function () { toast("Code copied: " + roomCode); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(roomCode).then(done, function () { toast("Room code: " + roomCode); });
+        } else {
+          toast("Room code: " + roomCode);
+        }
+      });
+      $("start-btn").addEventListener("click", function () {
+        if (mode === "local" || (isHost && guestJoined)) startGame();
+      });
+      $("play-again-btn").addEventListener("click", requestPlayAgain);
+      $("to-lobby-btn").addEventListener("click", requestToLobby);
+      document.querySelectorAll("[data-leave]").forEach(function (btn) {
+        btn.addEventListener("click", function () { leaveToHome(""); });
+      });
+      $("conn-banner-btn").addEventListener("click", function () { leaveToHome(""); });
+      $("sound-btn").addEventListener("click", function () {
+        soundOn = !soundOn;
+        this.textContent = "Sound: " + (soundOn ? "on" : "off");
+        this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        if (soundOn) beep(660, 0, 0.1);
+      });
+
+      // Custom question forms + remove buttons (delegated; blocks are rebuilt)
+      $("custom-blocks").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var role = e.target.getAttribute("data-custom-form");
+        var input = $("custom-input-" + role);
+        if (addCustom(role, input.value)) input.value = "";
+        if (customs[role].length < MAX_CUSTOM) input.focus();
+      });
+      $("custom-blocks").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-remove-custom]");
+        if (!btn) return;
+        removeCustom(btn.getAttribute("data-remove-custom"), parseInt(btn.getAttribute("data-idx"), 10));
+      });
+
+      // Answer area (delegated; contents swap per phase)
+      $("answer-area").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var input = $("answer-input");
+        if (input) submitAnswer(input.value);
+      });
+      $("answer-area").addEventListener("click", function (e) {
+        if (e.target.id === "next-btn") requestNext();
+        else if (e.target.id === "override-btn") requestToggleMatch();
+        else if (e.target.id === "pass-btn") {
+          localStep = "truth";
+          answerAreaKey = "";
+          broadcast();
+        }
+      });
+    </script>
+  </body>
+</html>
