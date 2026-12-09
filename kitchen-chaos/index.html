@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Kitchen Chaos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root{
+    --bg:#0d3b3e; --bg2:#082c2f; --panel:#fff8ec; --ink:#263238; --muted:#6b7a7d;
+    --tomato:#e8483f; --tomato-dark:#c9332b; --mustard:#f4b63f; --teal:#12808a;
+    --green:#2eaa5e; --cream-line:#f0dfc2; --shadow:0 10px 28px rgba(0,0,0,.35);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#07272a; --bg2:#041b1e; --panel:#fdf3df; }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Nunito",system-ui,sans-serif; color:var(--ink);
+    background:
+      radial-gradient(700px 420px at 85% -5%, rgba(244,182,63,.28), transparent 60%),
+      radial-gradient(600px 500px at -10% 30%, rgba(232,72,63,.22), transparent 60%),
+      linear-gradient(180deg,var(--bg),var(--bg2));
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .wrap{max-width:580px;margin:0 auto;padding:18px 16px 40px;}
+  h1,h2,h3{font-family:"Baloo 2","Nunito",sans-serif;margin:0;}
+  button{font-family:inherit;cursor:pointer;}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--mustard);outline-offset:2px;}
+  .hidden{display:none !important;}
+
+  /* ---------- Home ---------- */
+  .hero{text-align:center;color:#fff;padding:14px 6px 4px;}
+  .hero .foods{font-size:52px;letter-spacing:6px;line-height:1.1;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));}
+  .hero h1{font-size:clamp(34px,9vw,48px);font-weight:800;line-height:1.05;margin-top:8px;text-shadow:0 3px 0 rgba(0,0,0,.25);}
+  .hero h1 .y{color:var(--mustard);}
+  .hero p{margin:8px auto 0;max-width:420px;font-weight:700;color:#cfe8e6;font-size:16px;line-height:1.45;}
+  .card{background:var(--panel);border-radius:22px;box-shadow:var(--shadow);padding:20px;margin-top:18px;}
+  .steps{display:grid;gap:12px;margin:2px 0 4px;padding:0;list-style:none;}
+  .steps li{display:flex;gap:12px;align-items:flex-start;font-weight:700;line-height:1.4;font-size:15.5px;}
+  .steps .ic{flex:0 0 40px;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;font-size:21px;background:#ffe9c4;}
+  .steps b{color:var(--tomato-dark);}
+  .btn{
+    display:block;width:100%;border:none;border-radius:16px;padding:16px 18px;min-height:56px;
+    font-family:"Baloo 2",sans-serif;font-size:20px;font-weight:800;color:#fff;
+    background:linear-gradient(180deg,#f0564c,var(--tomato-dark));
+    box-shadow:0 5px 0 #96231d, 0 10px 18px rgba(0,0,0,.25);transition:transform .06s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 #96231d;}
+  .btn.teal{background:linear-gradient(180deg,#1a9aa7,#0e6b74);box-shadow:0 5px 0 #084a51,0 10px 18px rgba(0,0,0,.25);}
+  .btn.teal:active{box-shadow:0 2px 0 #084a51;}
+  .btn.ghost{background:#fff;color:var(--teal);box-shadow:0 4px 0 #d8c9a8;border:2px solid var(--cream-line);}
+  .btn.ghost:active{box-shadow:0 1px 0 #d8c9a8;}
+  .btn[disabled]{opacity:.55;pointer-events:none;}
+  .or{display:flex;align-items:center;gap:12px;color:var(--muted);font-weight:900;font-size:13px;margin:18px 0 12px;letter-spacing:.12em;}
+  .or::before,.or::after{content:"";flex:1;height:2px;background:var(--cream-line);border-radius:2px;}
+  .joinrow{display:flex;gap:10px;}
+  .joinrow input{
+    flex:1;min-width:0;height:56px;border:3px solid var(--cream-line);border-radius:16px;background:#fff;
+    font-family:"Baloo 2",sans-serif;font-size:28px;font-weight:800;letter-spacing:.35em;text-align:center;
+    text-transform:uppercase;color:var(--ink);padding-left:.35em;
+  }
+  .joinrow input::placeholder{color:#cbbd9d;letter-spacing:.2em;}
+  .joinrow .btn{width:auto;flex:0 0 118px;}
+  .note{text-align:center;color:#a9cfcc;font-weight:700;font-size:14px;margin:16px 8px 0;line-height:1.5;}
+  .err{background:#ffe1de;color:#8f1d17;border:2px solid #f3a49d;border-radius:14px;padding:12px 14px;font-weight:800;margin-top:14px;text-align:center;line-height:1.4;}
+
+  /* ---------- Lobby ---------- */
+  .codebox{text-align:center;padding:6px 0 2px;}
+  .codebox .lbl{font-weight:900;letter-spacing:.14em;font-size:13px;color:var(--muted);}
+  .code{font-family:"Baloo 2",sans-serif;font-size:64px;font-weight:800;letter-spacing:.18em;padding-left:.18em;color:var(--tomato-dark);line-height:1.15;}
+  .rolecards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;}
+  .rolecard{border-radius:16px;padding:14px 12px;text-align:center;background:#fff;border:2px solid var(--cream-line);}
+  .rolecard .e{font-size:36px;}
+  .rolecard h3{font-size:18px;margin:4px 0 2px;}
+  .rolecard p{margin:0;font-size:13.5px;font-weight:700;color:var(--muted);line-height:1.4;}
+  .rolecard.me{border-color:var(--mustard);background:#fff6df;box-shadow:0 0 0 3px rgba(244,182,63,.35);}
+  .rolecard .you{display:inline-block;margin-top:8px;background:var(--mustard);color:#5c3d00;font-weight:900;font-size:12px;padding:3px 10px;border-radius:999px;letter-spacing:.06em;}
+  .waiting{text-align:center;font-weight:900;color:var(--teal);font-size:17px;padding:8px 0 2px;}
+  .dots::after{content:"";animation:dots 1.2s steps(4) infinite;}
+  @keyframes dots{0%{content:"";}25%{content:".";}50%{content:"..";}75%{content:"...";}}
+  .swapnote{text-align:center;font-weight:800;color:var(--muted);font-size:14px;margin-top:12px;}
+
+  /* ---------- Game ---------- */
+  .topbar{display:flex;align-items:center;gap:10px;color:#fff;margin-top:2px;}
+  .pill{background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 13px;font-weight:900;font-size:14.5px;white-space:nowrap;}
+  .pill.score{margin-left:auto;color:var(--mustard);}
+  .iconbtn{width:40px;height:40px;flex:0 0 40px;border-radius:999px;border:1.5px solid rgba(255,255,255,.25);background:rgba(255,255,255,.14);font-size:18px;display:grid;place-items:center;color:#fff;}
+  .timerwrap{margin-top:12px;background:rgba(0,0,0,.35);border-radius:999px;height:22px;position:relative;overflow:hidden;border:1.5px solid rgba(255,255,255,.2);}
+  .timerbar{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,var(--mustard),#ffcf6b);transition:width .45s linear;}
+  .timerbar.low{background:linear-gradient(90deg,var(--tomato),#ff7a6e);animation:pulse .6s ease-in-out infinite alternate;}
+  @keyframes pulse{from{filter:brightness(1);}to{filter:brightness(1.35);}}
+  .timernum{position:absolute;inset:0;display:grid;place-items:center;font-weight:900;color:#fff;font-size:14px;text-shadow:0 1px 3px rgba(0,0,0,.6);letter-spacing:.05em;}
+  .rolebanner{margin-top:14px;text-align:center;color:#fff;font-family:"Baloo 2",sans-serif;font-size:22px;font-weight:800;line-height:1.25;}
+  .rolebanner .sub{display:block;font-family:"Nunito",sans-serif;font-size:14.5px;font-weight:800;color:#bfe0dd;margin-top:2px;}
+
+  /* Chef ticket */
+  .ticket{background:#fffdf6;border-radius:6px 6px 18px 18px;box-shadow:var(--shadow);margin-top:16px;padding:18px 20px 20px;position:relative;}
+  .ticket::before{content:"";position:absolute;top:-9px;left:50%;transform:translateX(-50%);width:18px;height:18px;border-radius:50%;background:var(--tomato);box-shadow:0 3px 6px rgba(0,0,0,.35), inset 0 -3px 5px rgba(0,0,0,.25);}
+  .ticket .orderlbl{text-align:center;font-weight:900;letter-spacing:.16em;font-size:12.5px;color:var(--muted);}
+  .ticket h2{text-align:center;font-size:32px;font-weight:800;line-height:1.15;margin:2px 0 4px;}
+  .ticket .shout{text-align:center;font-weight:900;color:var(--tomato-dark);font-size:15px;margin-bottom:12px;}
+  .recipe{list-style:none;margin:0;padding:0;display:grid;gap:8px;}
+  .recipe li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;background:#f6efdd;font-weight:900;font-size:19px;border:2px solid transparent;}
+  .recipe li .e{font-size:28px;width:36px;text-align:center;}
+  .recipe li .n{flex:1;}
+  .recipe li .st{font-size:18px;width:26px;text-align:center;}
+  .recipe li.done{opacity:.5;background:#e9f4e4;}
+  .recipe li.done .n{text-decoration:line-through;}
+  .recipe li.now{background:#fff3d1;border-color:var(--mustard);transform:scale(1.025);box-shadow:0 6px 14px rgba(244,182,63,.4);}
+  .recipe li.now .st{animation:point .55s ease-in-out infinite alternate;}
+  @keyframes point{from{transform:translateX(0);}to{transform:translateX(-5px);}}
+
+  /* Grabber pantry */
+  .pot{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:16px;}
+  .pot .poticon{font-size:34px;}
+  .slot{width:22px;height:22px;border-radius:50%;border:3px dashed rgba(255,255,255,.55);display:grid;place-items:center;font-size:13px;color:#fff;}
+  .slot.full{background:var(--green);border:3px solid #bff0d2;}
+  .callout{background:var(--mustard);color:#5c3d00;border-radius:16px;text-align:center;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:24px;padding:13px;margin-top:14px;box-shadow:var(--shadow);}
+  .pantry{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-top:14px;}
+  @media (min-width:520px){ .pantry{grid-template-columns:repeat(4,1fr);} }
+  .tile{
+    border:none;border-radius:18px;background:var(--panel);padding:14px 4px 11px;min-height:96px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+    box-shadow:0 5px 0 #d8c9a8, 0 9px 16px rgba(0,0,0,.25);transition:transform .07s;color:var(--ink);
+  }
+  .tile:active{transform:translateY(3px) scale(.98);box-shadow:0 2px 0 #d8c9a8;}
+  .tile .e{font-size:40px;line-height:1;}
+  .tile .n{font-weight:900;font-size:14.5px;line-height:1.15;text-align:center;padding:0 2px;}
+  .tile.used{opacity:.38;pointer-events:none;background:#e9f4e4;box-shadow:0 5px 0 #b9d3ae;}
+  .tile.used .e{filter:grayscale(.4);}
+  .tile.wrong{animation:shake .45s;background:#ffe1de;box-shadow:0 5px 0 #e5a49d;}
+  .tile.right{background:#d9f2df;box-shadow:0 5px 0 #9fd3ab;}
+  @keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}40%{transform:translateX(7px);}60%{transform:translateX(-5px);}80%{transform:translateX(5px);}}
+  .feedback{min-height:34px;text-align:center;font-family:"Baloo 2",sans-serif;font-weight:800;font-size:21px;color:#fff;margin-top:14px;text-shadow:0 2px 4px rgba(0,0,0,.4);}
+  .feedback.bad{color:#ffb3ab;}
+  .feedback.good{color:#a9ecbd;}
+
+  /* Overlays / end panels */
+  .overlay{position:fixed;inset:0;background:rgba(4,26,28,.72);display:grid;place-items:center;padding:18px;z-index:20;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));}
+  .sheet{background:var(--panel);border-radius:24px;box-shadow:var(--shadow);padding:26px 22px;max-width:440px;width:100%;text-align:center;max-height:92dvh;overflow:auto;}
+  .sheet .big{font-size:64px;line-height:1.1;}
+  .sheet h2{font-size:30px;font-weight:800;line-height:1.15;margin:6px 0 4px;}
+  .sheet p{font-weight:700;color:var(--muted);line-height:1.5;margin:6px 0;}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0;}
+  .stat{background:#fff;border:2px solid var(--cream-line);border-radius:16px;padding:12px 4px;}
+  .stat .v{font-family:"Baloo 2",sans-serif;font-size:26px;font-weight:800;line-height:1.1;}
+  .stat .k{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--muted);}
+  .stars{font-size:40px;letter-spacing:6px;line-height:1.2;}
+  .sheet .btn{margin-top:12px;}
+  .leave{display:block;margin:18px auto 0;background:none;border:none;color:#9fc6c2;font-weight:900;font-size:15px;padding:10px 16px;min-height:44px;text-decoration:underline;}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden;}
+  .confetti i{position:absolute;top:-14px;width:10px;height:16px;border-radius:3px;animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(108dvh) rotate(720deg);}}
+  @media (prefers-reduced-motion: reduce){
+    .tile.wrong,.recipe li.now .st,.timerbar.low{animation:none;}
+    .confetti{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== HOME ===== -->
+  <section id="home">
+    <div class="hero">
+      <div class="foods" aria-hidden="true">🍳🥞🍕</div>
+      <h1>Shout it. Grab it.<br><span class="y">Serve it!</span></h1>
+      <p>A two-phone cooking game. One of you sees the recipe, the other sees the pantry — and the clock is ticking.</p>
+    </div>
+    <div class="card">
+      <ul class="steps">
+        <li><span class="ic">👩‍🍳</span><span><b>The Chef</b> sees the order ticket and shouts each ingredient, one at a time.</span></li>
+        <li><span class="ic">🧺</span><span><b>The Grabber</b> sees the pantry and taps the right ingredient, fast. Wrong grab? −3 seconds!</span></li>
+        <li><span class="ic">🔄</span><span>Finish <b>3 orders in 90 seconds</b>, then swap roles for round 2.</span></li>
+      </ul>
+      <div style="height:14px"></div>
+      <button class="btn" id="createBtn">🍳 Create a Room</button>
+      <div class="or">OR JOIN WITH A CODE</div>
+      <div class="joinrow">
+        <input id="codeInput" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" aria-label="4-letter room code">
+        <button class="btn teal" id="joinBtn">Join</button>
+      </div>
+      <div class="err hidden" id="homeErr" role="alert"></div>
+      <div style="height:14px"></div>
+      <button class="btn ghost" id="soloBtn">🧺 Practice on One Phone</button>
+    </div>
+    <p class="note">Both phones open this same page.<br>One taps <b>Create a Room</b> and reads out the 4-letter code, the other types it in and taps <b>Join</b>.</p>
+  </section>
+
+  <!-- ===== LOBBY (host waiting / connecting) ===== -->
+  <section id="lobby" class="hidden">
+    <div class="card" style="margin-top:26px">
+      <div class="codebox" id="codeBox">
+        <div class="lbl">YOUR ROOM CODE</div>
+        <div class="code" id="roomCode">····</div>
+        <div style="font-weight:800;color:var(--muted)">Read this out loud to your partner!</div>
+      </div>
+      <div class="waiting dots" id="lobbyWait">Waiting for your partner to join</div>
+      <div class="err hidden" id="lobbyErr" role="alert"></div>
+    </div>
+    <button class="leave" data-leave>← Back</button>
+  </section>
+
+  <!-- ===== GAME ===== -->
+  <section id="game" class="hidden">
+    <div class="topbar">
+      <span class="pill" id="roundPill">Round 1</span>
+      <span class="pill" id="dishPill">🍽️ 0/3</span>
+      <span class="pill score" id="scorePill">⭐ 0</span>
+      <button class="iconbtn" id="soundBtn" aria-label="Toggle sound">🔊</button>
+    </div>
+    <div class="timerwrap"><div class="timerbar" id="timerBar"></div><div class="timernum" id="timerNum">1:30</div></div>
+    <div class="rolebanner" id="roleBanner"></div>
+
+    <div id="chefPanel" class="hidden">
+      <div class="ticket">
+        <div class="orderlbl" id="orderLbl">ORDER 1 OF 3</div>
+        <h2 id="dishTitle"></h2>
+        <div class="shout">📣 Shout the glowing one!</div>
+        <ol class="recipe" id="recipeList"></ol>
+      </div>
+    </div>
+
+    <div id="grabPanel" class="hidden">
+      <div class="callout hidden" id="callout"></div>
+      <div class="pot" id="pot" aria-label="Ingredients collected"></div>
+      <div class="pantry" id="pantry"></div>
+    </div>
+
+    <div class="feedback" id="feedback" aria-live="polite"></div>
+    <button class="leave" data-leave>Leave game</button>
+  </section>
+</div>
+
+<!-- ===== OVERLAY ===== -->
+<div class="overlay hidden" id="overlay">
+  <div class="sheet" id="sheet"></div>
+</div>
+<div class="confetti hidden" id="confetti"></div>
+
+<script>
+"use strict";
+/* ================= Data ================= */
+var ING = {
+  flour:{e:"🌾",n:"Flour"}, egg:{e:"🥚",n:"Egg"}, milk:{e:"🥛",n:"Milk"},
+  butter:{e:"🧈",n:"Butter"}, syrup:{e:"🍁",n:"Maple Syrup"}, strawberry:{e:"🍓",n:"Strawberry"},
+  dough:{e:"🫓",n:"Dough"}, tomato:{e:"🍅",n:"Tomato"}, cheese:{e:"🧀",n:"Cheese"},
+  mushroom:{e:"🍄",n:"Mushroom"}, pepper:{e:"🫑",n:"Pepper"}, basil:{e:"🌿",n:"Basil"},
+  bread:{e:"🍞",n:"Bread"}, beef:{e:"🥩",n:"Beef"}, lettuce:{e:"🥬",n:"Lettuce"},
+  onion:{e:"🧅",n:"Onion"}, tortilla:{e:"🌯",n:"Tortilla"}, chicken:{e:"🍗",n:"Chicken"},
+  avocado:{e:"🥑",n:"Avocado"}, banana:{e:"🍌",n:"Banana"}, honey:{e:"🍯",n:"Honey"},
+  blueberry:{e:"🫐",n:"Blueberry"}, ice:{e:"🧊",n:"Ice"}, noodles:{e:"🍝",n:"Noodles"},
+  garlic:{e:"🧄",n:"Garlic"}, apple:{e:"🍎",n:"Apple"}, grapes:{e:"🍇",n:"Grapes"},
+  orange:{e:"🍊",n:"Orange"}, lemon:{e:"🍋",n:"Lemon"}, icecream:{e:"🍦",n:"Ice Cream"},
+  chocolate:{e:"🍫",n:"Chocolate"}, cherry:{e:"🍒",n:"Cherry"}, peanut:{e:"🥜",n:"Peanuts"},
+  cucumber:{e:"🥒",n:"Cucumber"}, carrot:{e:"🥕",n:"Carrot"}, bacon:{e:"🥓",n:"Bacon"},
+  rice:{e:"🍚",n:"Rice"}, corn:{e:"🌽",n:"Corn"}, potato:{e:"🥔",n:"Potato"},
+  fish:{e:"🐟",n:"Fish"}, soysauce:{e:"🍶",n:"Soy Sauce"}, sugar:{e:"🍬",n:"Sugar"},
+  water:{e:"💧",n:"Water"}, juice:{e:"🧃",n:"Orange Juice"}
+};
+var DISHES = [
+  {name:"Pancakes", e:"🥞", items:["flour","egg","milk","butter","syrup","strawberry"]},
+  {name:"Pizza", e:"🍕", items:["dough","tomato","cheese","mushroom","pepper","basil"]},
+  {name:"Burger", e:"🍔", items:["bread","beef","cheese","lettuce","tomato","onion"]},
+  {name:"Tacos", e:"🌮", items:["tortilla","chicken","lettuce","tomato","cheese","avocado"]},
+  {name:"Berry Smoothie", e:"🥤", items:["banana","strawberry","blueberry","milk","honey","ice"]},
+  {name:"Spaghetti", e:"🍝", items:["noodles","tomato","garlic","beef","cheese","basil"]},
+  {name:"Omelette", e:"🍳", items:["egg","cheese","mushroom","pepper","onion","butter"]},
+  {name:"Fruit Salad", e:"🍓", items:["apple","banana","grapes","orange","strawberry","lemon"]},
+  {name:"Ice Cream Sundae", e:"🍨", items:["icecream","chocolate","banana","cherry","peanut"]},
+  {name:"Garden Salad", e:"🥗", items:["lettuce","cucumber","tomato","carrot","avocado","lemon"]},
+  {name:"Grilled Cheese", e:"🥪", items:["bread","butter","cheese","bacon","tomato"]},
+  {name:"Fried Rice", e:"🍚", items:["rice","egg","carrot","corn","chicken","onion"]},
+  {name:"Breakfast Plate", e:"🥓", items:["egg","bacon","bread","butter","juice"]},
+  {name:"Guacamole", e:"🥑", items:["avocado","onion","tomato","lemon","garlic"]},
+  {name:"Chicken Soup", e:"🍲", items:["potato","carrot","onion","chicken","garlic","corn"]},
+  {name:"Sushi", e:"🍣", items:["rice","fish","avocado","cucumber","soysauce"]},
+  {name:"Cupcakes", e:"🧁", items:["flour","sugar","egg","butter","chocolate","cherry"]},
+  {name:"Lemonade", e:"🍋", items:["lemon","sugar","water","ice","orange"]},
+  {name:"Chicken Curry", e:"🍛", items:["rice","chicken","potato","carrot","onion","pepper"]},
+  {name:"BLT Sandwich", e:"🥪", items:["bread","bacon","lettuce","tomato","avocado"]}
+];
+var ROUND_TIME = 90, ORDERS_PER_ROUND = 3, PANTRY_SIZE = 12;
+var PEER_PREFIX = "kitchen-chaos-mom-";
+
+/* ================= State ================= */
+var mode = "home";        // home | host | guest | solo
+var peer = null, conn = null, roomCode = "";
+var S = null;             // game state (host/solo: full; guest: filtered copy)
+var lastEventNonce = 0, pantrySig = "", recipeSig = "", overlaySig = "";
+var tickTimer = null, celebrateTimer = null, soundOn = true, audioCtx = null;
+
+function $(id){ return document.getElementById(id); }
+function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
+function myRole(){
+  if(mode==="solo") return "grabber";
+  if(!S) return null;
+  var chefIsHost = (S.round % 2 === 1);
+  if(mode==="host") return chefIsHost ? "chef" : "grabber";
+  return chefIsHost ? "grabber" : "chef";
+}
+function partnerRole(){ return myRole()==="chef" ? "grabber" : "chef"; }
+
+/* ================= Sound ================= */
+function beep(freq, dur, type, delay){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + (delay||0);
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type||"sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(.16,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+dur+.02);
+  }catch(e){}
+}
+function sndGood(){ beep(880,.12,"sine"); beep(1318,.16,"sine",.08); }
+function sndBad(){ beep(180,.22,"sawtooth"); }
+function sndDish(){ [659,784,988,1318].forEach(function(f,i){ beep(f,.18,"triangle",i*.1); }); }
+function sndEnd(){ [523,659,784,1046].forEach(function(f,i){ beep(f,.25,"triangle",i*.14); }); }
+
+/* ================= Host / solo game logic ================= */
+function freshState(){
+  return {
+    phase:"lobby", round:1, orderIndex:0, dishes:[], dish:null, recipe:[],
+    pantry:[], progress:0, needed:0, timeLeft:ROUND_TIME,
+    score:0, roundScore:0, mistakes:0, roundMistakes:0, dishesDone:0, roundDishes:0,
+    event:null, nonce:0, endReason:null
+  };
+}
+function pickDishes(){
+  return shuffle(DISHES).slice(0,ORDERS_PER_ROUND);
+}
+function loadOrder(){
+  var d = S.dishes[S.orderIndex];
+  S.dish = {name:d.name, e:d.e};
+  S.recipe = d.items.slice();
+  S.needed = d.items.length;
+  S.progress = 0;
+  var others = shuffle(Object.keys(ING).filter(function(id){ return d.items.indexOf(id)===-1; }));
+  S.pantry = shuffle(d.items.concat(others.slice(0, PANTRY_SIZE - d.items.length)));
+}
+function startRound(round){
+  S.round = round;
+  S.dishes = pickDishes();
+  S.orderIndex = 0; S.roundScore = 0; S.roundMistakes = 0; S.roundDishes = 0;
+  S.timeLeft = ROUND_TIME; S.endReason = null;
+  loadOrder();
+  S.phase = "playing";
+  setEvent({kind:"start"});
+  startTicking();
+  sync();
+}
+function startTicking(){
+  stopTicking();
+  tickTimer = setInterval(function(){
+    if(!S || S.phase!=="playing") return;
+    if(mode==="host" && (!conn || !conn.open)) return; // pause if partner drops
+    S.timeLeft = Math.max(0, S.timeLeft - 0.5);
+    if(S.timeLeft<=0){ endRound("time"); return; }
+    sync();
+  },500);
+}
+function stopTicking(){ if(tickTimer){ clearInterval(tickTimer); tickTimer=null; } }
+function setEvent(ev){ S.nonce++; ev.nonce = S.nonce; S.event = ev; }
+function handleGrab(id, fromGuest){
+  if(!S || S.phase!=="playing") return;
+  var grabberIsHost = (S.round % 2 === 0);
+  if(mode==="host" && fromGuest === grabberIsHost) return; // only the grabber may grab
+  if(S.recipe[S.progress] === id){
+    S.progress++;
+    S.score += 100; S.roundScore += 100;
+    if(S.progress >= S.recipe.length){
+      var bonus = 250;
+      S.score += bonus; S.roundScore += bonus;
+      S.dishesDone++; S.roundDishes++;
+      S.phase = "celebrate";
+      setEvent({kind:"dish", id:id, dish:S.dish});
+      sync();
+      clearTimeout(celebrateTimer);
+      celebrateTimer = setTimeout(function(){
+        if(!S) return;
+        if(S.orderIndex + 1 >= ORDERS_PER_ROUND){ endRound("done"); }
+        else { S.orderIndex++; loadOrder(); S.phase="playing"; setEvent({kind:"next"}); sync(); }
+      },1900);
+      return;
+    }
+    setEvent({kind:"good", id:id});
+  } else {
+    S.mistakes++; S.roundMistakes++;
+    S.score = Math.max(0, S.score-50); S.roundScore = Math.max(0, S.roundScore-50);
+    S.timeLeft = Math.max(0, S.timeLeft-3);
+    setEvent({kind:"bad", id:id});
+    if(S.timeLeft<=0){ sync(); endRound("time"); return; }
+  }
+  sync();
+}
+function endRound(reason){
+  S.endReason = reason;
+  S.phase = (mode==="solo" || S.round>=2) ? "gameEnd" : "roundEnd";
+  setEvent({kind:"end"});
+  sync();
+}
+function hostAction(action){
+  if(!S) return;
+  if(action==="start" && S.phase==="lobby") startRound(1);
+  else if(action==="next" && S.phase==="roundEnd") startRound(2);
+  else if(action==="again" && S.phase==="gameEnd"){
+    var keepSolo = (mode==="solo");
+    S = freshState();
+    if(keepSolo) startRound(1); else { S.phase="lobby"; sync(); }
+  }
+}
+
+/* ================= Networking ================= */
+function filteredState(){
+  // Guest only receives what their role is allowed to see.
+  var c = JSON.parse(JSON.stringify(S));
+  var guestIsChef = (S.round % 2 === 0);
+  if(guestIsChef){ c.pantry = []; }
+  else if(S.phase!=="celebrate"){ c.recipe = []; c.dish = null; }
+  c.dishes = [];
+  return c;
+}
+function sync(){
+  render();
+  if(mode==="host" && conn && conn.open){
+    try{ conn.send({type:"state", state:filteredState()}); }catch(e){}
+  }
+}
+function showHomeErr(msg){ var el=$("homeErr"); el.textContent=msg; el.classList.remove("hidden"); }
+function peerReady(){
+  if(typeof Peer==="undefined"){
+    showHomeErr("Couldn't load the connection helper. Check your internet and reload the page — Practice mode still works!");
+    return false;
+  }
+  return true;
+}
+function makeCode(){
+  var letters="ABCDEFGHJKMNPQRSTUVWXYZ", c="";
+  for(var i=0;i<4;i++) c += letters[Math.floor(Math.random()*letters.length)];
+  return c;
+}
+function createRoom(attempt){
+  if(!peerReady()) return;
+  attempt = attempt||0;
+  mode = "host";
+  roomCode = makeCode();
+  show("lobby");
+  $("codeBox").classList.remove("hidden");
+  $("roomCode").textContent = roomCode;
+  $("lobbyWait").textContent = "Waiting for your partner to join";
+  $("lobbyWait").classList.add("dots");
+  $("lobbyErr").classList.add("hidden");
+  peer = new Peer(PEER_PREFIX + roomCode);
+  peer.on("error", function(err){
+    if(err.type==="unavailable-id" && attempt<5){ destroyPeer(); createRoom(attempt+1); return; }
+    lobbyErr("Connection hiccup ("+err.type+"). Go back and try creating the room again.");
+  });
+  peer.on("connection", function(c){
+    if(conn && conn.open){ c.close(); return; } // room full
+    conn = c;
+    wireConn(true);
+  });
+}
+function joinRoom(){
+  if(!peerReady()) return;
+  var code = $("codeInput").value.trim().toUpperCase();
+  if(code.length!==4){ showHomeErr("Type the 4-letter code from your partner's phone first!"); return; }
+  mode = "guest"; roomCode = code;
+  show("lobby");
+  $("codeBox").classList.add("hidden");
+  $("lobbyWait").textContent = "Joining room " + code;
+  $("lobbyWait").classList.add("dots");
+  $("lobbyErr").classList.add("hidden");
+  peer = new Peer();
+  peer.on("error", function(err){
+    if(err.type==="peer-unavailable") lobbyErr("Room "+code+" not found. Check the code — and make sure your partner created the room first!");
+    else lobbyErr("Connection hiccup ("+err.type+"). Go back and try again.");
+  });
+  peer.on("open", function(){
+    conn = peer.connect(PEER_PREFIX + code, {reliable:true});
+    wireConn(false);
+  });
+}
+/* Peer data is untrusted: rebuild state only from allowlisted values. */
+function num(v, min, max){ v = Number(v); if(!isFinite(v)) v = min; return Math.max(min, Math.min(max, v)); }
+function canonDish(d){
+  if(!d || typeof d.name!=="string") return null;
+  for(var i=0;i<DISHES.length;i++) if(DISHES[i].name===d.name) return {name:DISHES[i].name, e:DISHES[i].e};
+  return null;
+}
+function ingList(a){
+  if(!Array.isArray(a)) return [];
+  return a.filter(function(id){ return typeof id==="string" && ING.hasOwnProperty(id); }).slice(0,24);
+}
+function sanitizeState(raw){
+  if(!raw || typeof raw!=="object") return null;
+  var phases = ["lobby","playing","celebrate","roundEnd","gameEnd"];
+  var s = freshState();
+  s.phase = phases.indexOf(raw.phase)>=0 ? raw.phase : "lobby";
+  s.round = num(raw.round,1,2) >= 2 ? 2 : 1;
+  s.orderIndex = Math.floor(num(raw.orderIndex,0,ORDERS_PER_ROUND-1));
+  s.dish = canonDish(raw.dish);
+  s.recipe = ingList(raw.recipe);
+  s.pantry = ingList(raw.pantry);
+  s.needed = Math.floor(num(raw.needed,0,12));
+  s.progress = Math.floor(num(raw.progress,0,12));
+  s.timeLeft = num(raw.timeLeft,0,ROUND_TIME);
+  s.score = Math.floor(num(raw.score,0,100000));
+  s.roundScore = Math.floor(num(raw.roundScore,0,100000));
+  s.mistakes = Math.floor(num(raw.mistakes,0,10000));
+  s.roundMistakes = Math.floor(num(raw.roundMistakes,0,10000));
+  s.dishesDone = Math.floor(num(raw.dishesDone,0,ORDERS_PER_ROUND*2));
+  s.roundDishes = Math.floor(num(raw.roundDishes,0,ORDERS_PER_ROUND));
+  s.endReason = (raw.endReason==="done"||raw.endReason==="time") ? raw.endReason : null;
+  s.nonce = Math.floor(num(raw.nonce,0,1000000000));
+  var kinds = ["start","next","good","bad","dish","end"];
+  if(raw.event && kinds.indexOf(raw.event.kind)>=0){
+    s.event = {
+      kind: raw.event.kind,
+      nonce: Math.floor(num(raw.event.nonce,0,1000000000)),
+      id: (typeof raw.event.id==="string" && ING.hasOwnProperty(raw.event.id)) ? raw.event.id : null,
+      dish: canonDish(raw.event.dish)
+    };
+    if((s.event.kind==="good"||s.event.kind==="bad"||s.event.kind==="dish") && !s.event.id) s.event = null;
+    if(s.event && s.event.kind==="dish" && !s.event.dish) s.event = null;
+  }
+  return s;
+}
+function lobbyErr(msg){
+  var el=$("lobbyErr"); el.textContent=msg; el.classList.remove("hidden");
+  $("lobbyWait").classList.remove("dots");
+  $("lobbyWait").textContent = "Hmm, that didn't work.";
+}
+function wireConn(isHost){
+  conn.on("open", function(){
+    if(isHost){
+      S = freshState();
+      show("game");
+      sync();
+    } else {
+      conn.send({type:"hello"});
+    }
+  });
+  conn.on("data", function(msg){
+    if(!msg) return;
+    if(isHost){
+      if(msg.type==="grab" && typeof msg.id==="string" && ING.hasOwnProperty(msg.id)) handleGrab(msg.id, true);
+      else if(msg.type==="action" && ["start","next","again"].indexOf(msg.action)>=0) hostAction(msg.action);
+    } else if(msg.type==="state"){
+      var clean = sanitizeState(msg.state);
+      if(!clean) return;
+      S = clean;
+      show("game");
+      render();
+    }
+  });
+  conn.on("close", function(){ partnerGone(); });
+  conn.on("error", function(){ partnerGone(); });
+}
+function partnerGone(){
+  if(mode==="home" || mode==="solo") return;
+  if($("game").classList.contains("hidden")) return; // still in lobby; error text covers it
+  showSheet(
+    '<div class="big">📴</div><h2>Partner disconnected</h2>' +
+    '<p>The other phone left the kitchen. Head back and make a new room to play again.</p>' +
+    '<button class="btn" data-leave>Back to Start</button>'
+  );
+}
+function destroyPeer(){
+  stopTicking(); clearTimeout(celebrateTimer);
+  try{ if(conn) conn.close(); }catch(e){}
+  try{ if(peer) peer.destroy(); }catch(e){}
+  conn=null; peer=null;
+}
+function leaveGame(){
+  destroyPeer();
+  mode="home"; S=null; lastEventNonce=0; pantrySig=""; recipeSig=""; overlaySig="";
+  hideSheet(); show("home");
+  $("homeErr").classList.add("hidden");
+}
+function sendAction(action){
+  if(mode==="guest"){ if(conn && conn.open) conn.send({type:"action", action:action}); }
+  else hostAction(action);
+}
+function grab(id){
+  if(mode==="guest"){ if(conn && conn.open) conn.send({type:"grab", id:id}); }
+  else handleGrab(id, false);
+}
+
+/* ================= Rendering ================= */
+function show(id){
+  ["home","lobby","game"].forEach(function(s){ $(s).classList.toggle("hidden", s!==id); });
+}
+function fmtTime(t){
+  t = Math.ceil(t);
+  return Math.floor(t/60) + ":" + ("0"+(t%60)).slice(-2);
+}
+function render(){
+  if(!S) return;
+  var role = myRole();
+  $("roundPill").textContent = mode==="solo" ? "Practice" : "Round " + S.round + " of 2";
+  $("dishPill").textContent = "🍽️ " + S.roundDishes + "/" + ORDERS_PER_ROUND;
+  $("scorePill").textContent = "⭐ " + S.score;
+  $("timerNum").textContent = fmtTime(S.timeLeft);
+  var bar = $("timerBar");
+  bar.style.width = Math.max(0, Math.min(100, S.timeLeft/ROUND_TIME*100)) + "%";
+  bar.classList.toggle("low", S.timeLeft<=15 && S.phase==="playing");
+
+  var banner = $("roleBanner");
+  if(mode==="solo"){
+    banner.innerHTML = "🧺 You're the Grabber!<span class='sub'>Grab what the kitchen shouts, in order.</span>";
+  } else if(role==="chef"){
+    banner.innerHTML = "👩‍🍳 You're the Chef!<span class='sub'>Shout each ingredient to your partner — they can't see the ticket!</span>";
+  } else {
+    banner.innerHTML = "🧺 You're the Grabber!<span class='sub'>Listen to the Chef and tap the right ingredient — fast!</span>";
+  }
+
+  $("chefPanel").classList.toggle("hidden", role!=="chef");
+  $("grabPanel").classList.toggle("hidden", role!=="grabber");
+  if(role==="chef") renderChef();
+  if(role==="grabber") renderGrabber();
+  handleEventFx();
+  renderOverlay();
+}
+function renderChef(){
+  if(!S.dish) return;
+  $("orderLbl").textContent = "ORDER " + (S.orderIndex+1) + " OF " + ORDERS_PER_ROUND;
+  $("dishTitle").textContent = S.dish.e + " " + S.dish.name;
+  var sig = S.round+"|"+S.orderIndex+"|"+S.progress+"|"+S.recipe.join(",");
+  if(sig===recipeSig) return;
+  recipeSig = sig;
+  var html = "";
+  S.recipe.forEach(function(id,i){
+    var cls = i<S.progress ? "done" : (i===S.progress ? "now" : "");
+    var st = i<S.progress ? "✅" : (i===S.progress ? "👈" : "·");
+    html += '<li class="'+cls+'"><span class="e">'+ING[id].e+'</span><span class="n">'+ING[id].n+'</span><span class="st">'+st+'</span></li>';
+  });
+  $("recipeList").innerHTML = html;
+}
+function renderGrabber(){
+  // Pot slots
+  var pot = '<span class="poticon">🍲</span>';
+  for(var i=0;i<S.needed;i++){
+    pot += '<span class="slot'+(i<S.progress?" full":"")+'">'+(i<S.progress?"✓":"")+'</span>';
+  }
+  $("pot").innerHTML = pot;
+  // Solo callout names the ingredient; two-phone grabber must listen instead.
+  var call = $("callout");
+  if(mode==="solo" && S.phase==="playing" && S.recipe[S.progress]){
+    var cur = ING[S.recipe[S.progress]];
+    call.textContent = "📣 Grab the " + cur.n + "! " + cur.e;
+    call.classList.remove("hidden");
+  } else call.classList.add("hidden");
+  // Pantry tiles (rebuild only when the shelf changes)
+  var sig = S.round+"|"+S.orderIndex+"|"+S.pantry.join(",");
+  if(sig!==pantrySig){
+    pantrySig = sig;
+    var html = "";
+    S.pantry.forEach(function(id){
+      html += '<button class="tile" data-ing="'+id+'" aria-label="'+ING[id].n+'"><span class="e">'+ING[id].e+'</span><span class="n">'+ING[id].n+'</span></button>';
+    });
+    $("pantry").innerHTML = html;
+    Array.prototype.forEach.call($("pantry").querySelectorAll(".tile"), function(t){
+      t.addEventListener("click", function(){ grab(t.getAttribute("data-ing")); });
+    });
+  }
+  // Mark used ingredients (host/solo know the recipe; guest infers from good events)
+  var used = usedSet();
+  Array.prototype.forEach.call($("pantry").querySelectorAll(".tile"), function(t){
+    t.classList.toggle("used", !!used[t.getAttribute("data-ing")]);
+  });
+}
+var guestUsed = {};
+function usedSet(){
+  if(mode!=="guest") {
+    var u={}; S.recipe.slice(0,S.progress).forEach(function(id){u[id]=true;}); return u;
+  }
+  return guestUsed;
+}
+function handleEventFx(){
+  if(!S.event || S.event.nonce===lastEventNonce) return;
+  lastEventNonce = S.event.nonce;
+  var ev = S.event, fb = $("feedback");
+  if(ev.kind==="start" || ev.kind==="next"){
+    guestUsed = {}; pantrySig=""; recipeSig="";
+    fb.textContent = ev.kind==="start" ? "🔔 Order up! Go go go!" : "🔔 Next order!";
+    fb.className = "feedback";
+    if(myRole()==="grabber") renderGrabber();
+    if(myRole()==="chef") renderChef();
+  } else if(ev.kind==="good"){
+    guestUsed[ev.id]=true;
+    flashTile(ev.id,"right");
+    fb.textContent = "✅ " + ING[ev.id].n + "! +100";
+    fb.className = "feedback good";
+    sndGood();
+    if(myRole()==="grabber") renderGrabber();
+  } else if(ev.kind==="bad"){
+    flashTile(ev.id,"wrong");
+    fb.textContent = "❌ Not the " + ING[ev.id].n + "! −3 seconds";
+    fb.className = "feedback bad";
+    sndBad();
+    if(navigator.vibrate) navigator.vibrate(120);
+  } else if(ev.kind==="dish"){
+    guestUsed[ev.id]=true;
+    fb.textContent = "";
+    sndDish(); confettiBurst();
+  } else if(ev.kind==="end"){
+    sndEnd();
+    if(S.endReason==="done") confettiBurst();
+  }
+}
+function flashTile(id, cls){
+  var t = $("pantry").querySelector('[data-ing="'+id+'"]');
+  if(!t) return;
+  t.classList.add(cls);
+  setTimeout(function(){ t.classList.remove(cls); }, 650);
+}
+function confettiBurst(){
+  var box = $("confetti");
+  var colors = ["#e8483f","#f4b63f","#12808a","#2eaa5e","#ff8fab"];
+  box.innerHTML = "";
+  for(var i=0;i<60;i++){
+    var p = document.createElement("i");
+    p.style.left = Math.random()*100 + "vw";
+    p.style.background = colors[i%colors.length];
+    p.style.animationDuration = (1.6+Math.random()*1.4) + "s";
+    p.style.animationDelay = (Math.random()*.35) + "s";
+    box.appendChild(p);
+  }
+  box.classList.remove("hidden");
+  setTimeout(function(){ box.classList.add("hidden"); box.innerHTML=""; }, 3600);
+}
+
+/* ---------- Overlay sheets ---------- */
+function showSheet(html){ $("sheet").innerHTML = html; $("overlay").classList.remove("hidden"); wireSheet(); }
+function hideSheet(){ $("overlay").classList.add("hidden"); overlaySig=""; }
+function wireSheet(){
+  Array.prototype.forEach.call($("sheet").querySelectorAll("[data-act]"), function(b){
+    b.addEventListener("click", function(){ sendAction(b.getAttribute("data-act")); });
+  });
+  Array.prototype.forEach.call($("sheet").querySelectorAll("[data-leave]"), function(b){
+    b.addEventListener("click", leaveGame);
+  });
+}
+function roleCardsHtml(){
+  var me = myRole();
+  function card(role, e, title, desc){
+    return '<div class="rolecard'+(me===role?" me":"")+'"><div class="e">'+e+'</div><h3>'+title+'</h3><p>'+desc+'</p>' +
+      (me===role?'<span class="you">THAT\'S YOU</span>':"") + '</div>';
+  }
+  return '<div class="rolecards">' +
+    card("chef","👩‍🍳","Chef","Sees the recipe ticket. Shouts the ingredients!") +
+    card("grabber","🧺","Grabber","Sees the pantry. Grabs what the Chef shouts!") +
+    '</div>';
+}
+function statsHtml(){
+  return '<div class="stats">' +
+    '<div class="stat"><div class="v">🍽️ '+S.roundDishes+'/'+ORDERS_PER_ROUND+'</div><div class="k">ORDERS</div></div>' +
+    '<div class="stat"><div class="v">⭐ '+S.roundScore+'</div><div class="k">ROUND PTS</div></div>' +
+    '<div class="stat"><div class="v">🙈 '+S.roundMistakes+'</div><div class="k">OOPSIES</div></div>' +
+    '</div>';
+}
+function renderOverlay(){
+  var sig = S.phase+"|"+S.round+"|"+S.orderIndex+"|"+S.score+"|"+S.endReason;
+  if(S.phase==="playing"){ if(overlaySig!==""){ hideSheet(); } return; }
+  if(sig===overlaySig) return;
+  overlaySig = sig;
+  if(S.phase==="lobby"){
+    showSheet(
+      '<div class="big">👩‍🍳🧺</div><h2>You\'re connected!</h2>' +
+      '<p>Round 1 roles — you\'ll swap for round 2.</p>' +
+      roleCardsHtml() +
+      '<button class="btn" data-act="start">🔔 Start Round 1</button>' +
+      '<p style="font-size:13.5px">Either phone can tap Start. Get ready to shout!</p>'
+    );
+  } else if(S.phase==="celebrate" && S.event && S.event.dish){
+    showSheet(
+      '<div class="big">'+S.event.dish.e+'</div><h2>'+S.event.dish.name+' served!</h2>' +
+      '<p>+250 bonus points. '+(S.orderIndex+1<ORDERS_PER_ROUND ? "Next order coming up…" : "That was the last order!")+'</p>'
+    );
+  } else if(S.phase==="roundEnd"){
+    var headline = S.endReason==="done" ? "🎉 All 3 orders served!" : "⏰ Time's up!";
+    showSheet(
+      '<div class="big">'+(S.endReason==="done"?"🏆":"🍳")+'</div><h2>'+headline+'</h2>' +
+      '<p>Round 1 done. Now <b>swap roles</b> — ' +
+      (myRole()==="chef" ? "you're grabbing next, your partner shouts!" : "you're the Chef next, so get your shouting voice ready!") + '</p>' +
+      statsHtml() +
+      '<button class="btn" data-act="next">🔄 Start Round 2 — Roles Swapped!</button>'
+    );
+  } else if(S.phase==="gameEnd"){
+    var total = mode==="solo" ? S.roundDishes : S.dishesDone;
+    var maxDishes = mode==="solo" ? ORDERS_PER_ROUND : ORDERS_PER_ROUND*2;
+    var stars = total>=maxDishes ? 3 : (total>=maxDishes-2 ? 2 : (total>=1 ? 1 : 0));
+    var starStr = "⭐".repeat(stars) + "☆".repeat(3-stars);
+    var msg = stars===3 ? "Perfect kitchen! Every order served!" :
+              stars===2 ? "Great cooking, team!" :
+              stars===1 ? "The kitchen survived… barely!" :
+                          "Total chaos! The customers are still hungry.";
+    showSheet(
+      '<div class="big">🏆</div><h2>'+(mode==="solo"?"Practice done!":"Kitchen closed!")+'</h2>' +
+      '<div class="stars">'+starStr+'</div><p>'+msg+'</p>' +
+      '<div class="stats">' +
+        '<div class="stat"><div class="v">🍽️ '+total+'/'+maxDishes+'</div><div class="k">ORDERS</div></div>' +
+        '<div class="stat"><div class="v">⭐ '+S.score+'</div><div class="k">TEAM PTS</div></div>' +
+        '<div class="stat"><div class="v">🙈 '+S.mistakes+'</div><div class="k">OOPSIES</div></div>' +
+      '</div>' +
+      '<button class="btn" data-act="again">🍳 Play Again</button>' +
+      '<button class="btn ghost" data-leave>Back to Start</button>'
+    );
+  }
+}
+
+/* ================= Wire up ================= */
+$("createBtn").addEventListener("click", function(){ beep(660,.08); createRoom(0); });
+$("joinBtn").addEventListener("click", function(){ beep(660,.08); joinRoom(); });
+$("codeInput").addEventListener("input", function(){
+  this.value = this.value.toUpperCase().replace(/[^A-Z]/g,"").slice(0,4);
+});
+$("codeInput").addEventListener("keydown", function(e){ if(e.key==="Enter") joinRoom(); });
+$("soloBtn").addEventListener("click", function(){
+  beep(660,.08);
+  mode = "solo"; S = freshState(); guestUsed={};
+  show("game"); hideSheet();
+  startRound(1);
+});
+$("soundBtn").addEventListener("click", function(){
+  soundOn = !soundOn;
+  this.textContent = soundOn ? "🔊" : "🔇";
+  if(soundOn) beep(880,.1);
+});
+Array.prototype.forEach.call(document.querySelectorAll("[data-leave]"), function(b){
+  b.addEventListener("click", leaveGame);
+});
+</script>
+</body>
+</html>

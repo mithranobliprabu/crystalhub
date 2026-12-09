@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Spy Code Breakers</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <style>
+      :root{
+        --bg:#e9dfc6; --bg2:#ddd0ab; --panel:#fff9e9; --panel2:#f4ead0;
+        --ink:#1c2733; --muted:#5d6a72; --line:#c9b98d;
+        --gold:#e8a812; --gold-ink:#2a1d00; --teal:#0d7a6f; --teal-ink:#ffffff;
+        --red:#c0392b; --tile:#1c2733; --tile-ink:#ffd94d;
+        --key-bg:#ffffff; --shadow:0 10px 28px rgba(60,45,10,.22);
+        color-scheme:light dark;
+      }
+      @media (prefers-color-scheme:dark){
+        :root{
+          --bg:#0a1120; --bg2:#0e1830; --panel:#16223c; --panel2:#1c2c4d;
+          --ink:#eef2ff; --muted:#a7b4cc; --line:#2c3f66;
+          --gold:#ffcf4d; --gold-ink:#2a1d00; --teal:#17b3a2; --teal-ink:#04211d;
+          --red:#ff6b5e; --tile:#0a1120; --tile-ink:#ffd94d;
+          --key-bg:#22345c; --shadow:0 10px 28px rgba(0,0,0,.5);
+        }
+      }
+      *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+      html,body{margin:0;padding:0}
+      body{
+        font-family:"Nunito",system-ui,-apple-system,sans-serif;
+        background:
+          radial-gradient(900px 500px at 50% -10%, var(--bg2), transparent 70%),
+          var(--bg);
+        color:var(--ink); min-height:100dvh;
+        padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+      }
+      .wrap{max-width:620px;margin:0 auto;padding:18px 16px 40px}
+      .screen{display:none}
+      .screen.active{display:block;animation:fadeIn .25s ease}
+      @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion:reduce){.screen.active{animation:none}*{transition:none!important}}
+
+      /* ---------- Home ---------- */
+      .dossier{
+        position:relative;background:var(--panel);border:2px solid var(--line);
+        border-radius:18px;box-shadow:var(--shadow);padding:26px 20px 22px;overflow:hidden;
+      }
+      .stamp{
+        position:absolute;top:16px;right:-34px;transform:rotate(24deg);
+        border:3px solid var(--red);color:var(--red);border-radius:6px;
+        font-family:"Special Elite",monospace;font-size:15px;letter-spacing:2px;
+        padding:3px 40px;opacity:.85;pointer-events:none;
+      }
+      .eyebrow{font-family:"Special Elite",monospace;letter-spacing:3px;font-size:12px;color:var(--muted);text-transform:uppercase}
+      h1{
+        font-family:"Special Elite",monospace;font-weight:400;
+        font-size:clamp(38px,10vw,58px);line-height:1.02;margin:8px 0 6px;
+      }
+      h1 .hl{color:var(--red)}
+      .tagline{font-size:17px;font-weight:800;color:var(--muted);margin:0 0 16px;max-width:42ch}
+      .sample{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 4px}
+      .sample .tile{width:52px;height:58px}
+      .sample .eq{font-family:"Special Elite",monospace;font-size:26px;color:var(--muted)}
+      .sample .word{font-family:"Special Elite",monospace;font-size:34px;letter-spacing:6px}
+      .tile{
+        background:var(--tile);color:var(--tile-ink);border-radius:10px;
+        display:flex;flex-direction:column;align-items:center;justify-content:center;
+        width:54px;height:60px;flex:0 0 auto;
+      }
+      .tile .sym{font-size:27px;line-height:1}
+      .tile .nm{font-size:7.5px;font-weight:900;letter-spacing:0;text-transform:uppercase;opacity:.75;margin-top:3px;white-space:nowrap}
+
+      .btn{
+        display:block;width:100%;min-height:56px;border:none;border-radius:14px;cursor:pointer;
+        font-family:inherit;font-size:19px;font-weight:900;padding:14px 18px;
+        transition:transform .08s ease,filter .15s ease;
+      }
+      .btn:active{transform:scale(.98)}
+      .btn:disabled{opacity:.45;cursor:default}
+      .btn-gold{background:var(--gold);color:var(--gold-ink);box-shadow:0 5px 0 rgba(0,0,0,.25)}
+      .btn-teal{background:var(--teal);color:var(--teal-ink);box-shadow:0 5px 0 rgba(0,0,0,.25)}
+      .btn-ghost{background:transparent;color:var(--ink);border:2px solid var(--line);min-height:50px;font-size:16px}
+      .stack{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:18px}
+      .stack>*{min-width:0}
+      .joinrow{display:flex;gap:10px;min-width:0}
+      .joinrow input{
+        flex:1 1 0;width:0;min-width:0;min-height:56px;border:2px solid var(--line);border-radius:14px;
+        background:var(--panel);color:var(--ink);text-align:center;
+        font-family:"Special Elite",monospace;font-size:26px;letter-spacing:8px;text-transform:uppercase;
+        outline:none;
+      }
+      .joinrow input:focus{border-color:var(--gold)}
+      .joinrow .btn{width:auto;flex:0 0 128px}
+      .orline{display:flex;align-items:center;gap:12px;color:var(--muted);font-weight:900;font-size:13px;letter-spacing:2px}
+      .orline::before,.orline::after{content:"";flex:1;height:2px;background:var(--line);border-radius:2px}
+
+      .how{margin-top:20px;background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:18px 20px}
+      .how h2{font-family:"Special Elite",monospace;font-weight:400;margin:0 0 12px;font-size:22px}
+      .how ol{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+      .how li{display:flex;gap:12px;align-items:flex-start;font-weight:700;font-size:15.5px;line-height:1.4}
+      .how .n{
+        flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:var(--tile);color:var(--tile-ink);
+        display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;margin-top:1px;
+      }
+      .status{min-height:24px;text-align:center;font-weight:900;color:var(--red);margin-top:14px;font-size:15px}
+      .status.ok{color:var(--teal)}
+
+      /* ---------- Waiting ---------- */
+      .bigcode{
+        font-family:"Special Elite",monospace;font-size:clamp(56px,17vw,88px);letter-spacing:14px;
+        text-align:center;margin:10px 0 4px;text-indent:14px;
+      }
+      .waitnote{text-align:center;color:var(--muted);font-weight:800;font-size:16px;line-height:1.5}
+      .pulse{animation:pulse 1.4s ease-in-out infinite}
+      @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+      /* ---------- Game ---------- */
+      .topbar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+      .pill{
+        background:var(--panel);border:2px solid var(--line);border-radius:999px;
+        padding:7px 14px;font-weight:900;font-size:14px;white-space:nowrap;
+      }
+      .pill b{color:var(--red)}
+      .timerwrap{flex:1;min-width:0}
+      .timerbar{height:16px;background:var(--panel2);border:2px solid var(--line);border-radius:999px;overflow:hidden}
+      .timerfill{height:100%;width:100%;background:var(--teal);border-radius:999px;transition:width .2s linear,background .3s}
+      .timerfill.low{background:var(--red)}
+      .timernum{font-family:"Special Elite",monospace;font-size:24px;min-width:58px;text-align:right}
+      .timernum.low{color:var(--red)}
+
+      .rolecard{
+        background:var(--panel);border:2px solid var(--line);border-radius:18px;
+        box-shadow:var(--shadow);padding:18px;margin-bottom:14px;position:relative;overflow:hidden;
+      }
+      .rolebanner{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+      .roleicon{font-size:36px;line-height:1}
+      .rolename{font-family:"Special Elite",monospace;font-size:clamp(24px,6.5vw,32px);line-height:1.1}
+      .rolejob{color:var(--muted);font-weight:800;font-size:15.5px;line-height:1.45;margin:0}
+      .rolejob b{color:var(--ink)}
+
+      .coded{display:flex;flex-wrap:wrap;gap:16px 22px;justify-content:center;padding:16px 2px 6px}
+      .coded .word{display:flex;gap:6px}
+      .coded .tile{width:50px;height:58px}
+      @media (max-width:380px){.coded .tile{width:44px;height:52px}.tile .sym{font-size:23px}}
+
+      .slots{display:flex;flex-wrap:wrap;gap:16px 22px;justify-content:center;padding:14px 2px 4px}
+      .slots .word{display:flex;gap:6px}
+      .slot{
+        width:50px;height:54px;border-radius:10px;border:3px dashed var(--line);
+        display:flex;align-items:center;justify-content:center;
+        font-family:"Special Elite",monospace;font-size:30px;background:var(--panel2);
+      }
+      @media (max-width:380px){.slot{width:44px;height:48px;font-size:26px}}
+      .slot.filled{border-style:solid;border-color:var(--gold)}
+      .slot.next{border-color:var(--teal);animation:pulse 1.2s ease-in-out infinite}
+      .slot.wrong{border-color:var(--red);color:var(--red)}
+      .shake{animation:shake .4s ease}
+      @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+      .keyboard{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-top:14px}
+      .keybtn{
+        min-height:50px;border:2px solid var(--line);border-radius:11px;background:var(--key-bg);
+        color:var(--ink);font-family:inherit;font-size:19px;font-weight:900;cursor:pointer;padding:6px 0;
+      }
+      .keybtn:active{background:var(--gold);color:var(--gold-ink)}
+      .keybtn.wide{grid-column:span 2;font-size:15px}
+
+      .keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:9px;padding-top:14px}
+      .keycard{
+        background:var(--panel2);border:2px solid var(--line);border-radius:13px;
+        padding:9px 4px 7px;text-align:center;
+      }
+      .keycard .sym{font-size:30px;line-height:1.1}
+      .keycard .nm{font-size:9.5px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+      .keycard .arrow{color:var(--muted);font-weight:900;font-size:13px;line-height:1.2}
+      .keycard .letter{font-family:"Special Elite",monospace;font-size:30px;line-height:1.05;color:var(--red)}
+
+      .progressdots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:16px 2px 4px}
+      .dot{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);background:var(--panel2)}
+      .dot.on{background:var(--teal);border-color:var(--teal)}
+      .progresslabel{text-align:center;color:var(--muted);font-weight:900;font-size:14px;margin-top:8px}
+
+      .feedback{min-height:28px;text-align:center;font-weight:900;font-size:16.5px;margin-top:12px;color:var(--red)}
+      .feedback.good{color:var(--teal)}
+      .gamerow{display:grid;gap:10px;margin-top:8px}
+      .nudgebtn{
+        min-height:50px;border-radius:14px;border:2px dashed var(--line);background:transparent;
+        color:var(--muted);font-family:inherit;font-size:15.5px;font-weight:900;cursor:pointer;width:100%;
+      }
+      .nudgebtn:disabled{opacity:.4}
+
+      .toast{
+        position:fixed;left:50%;top:18px;transform:translate(-50%,-90px);z-index:50;
+        background:var(--tile);color:var(--tile-ink);font-weight:900;font-size:17px;
+        padding:14px 22px;border-radius:14px;box-shadow:var(--shadow);transition:transform .3s ease;
+        max-width:92vw;text-align:center;
+      }
+      .toast.show{transform:translate(-50%,0)}
+
+      /* ---------- Result / final ---------- */
+      .resultcard{text-align:center}
+      .bigstamp{
+        display:inline-block;border:5px solid var(--teal);color:var(--teal);border-radius:10px;
+        font-family:"Special Elite",monospace;font-size:clamp(34px,9vw,48px);letter-spacing:3px;
+        padding:6px 26px;transform:rotate(-4deg);margin:14px 0 8px;
+        animation:stampIn .35s cubic-bezier(.2,2.2,.4,1);
+      }
+      .bigstamp.fail{border-color:var(--red);color:var(--red)}
+      @keyframes stampIn{from{transform:rotate(-4deg) scale(2.4);opacity:0}to{transform:rotate(-4deg) scale(1);opacity:1}}
+      .answerline{font-family:"Special Elite",monospace;font-size:clamp(22px,6vw,30px);letter-spacing:2px;margin:12px 0 4px;line-height:1.35}
+      .pointsline{font-size:19px;font-weight:900;color:var(--muted);margin:6px 0 0}
+      .pointsline b{color:var(--ink);font-size:26px}
+      .swapnote{
+        margin:16px auto 0;max-width:44ch;background:var(--panel2);border:2px dashed var(--line);
+        border-radius:13px;padding:12px 16px;font-weight:900;font-size:16px;line-height:1.45;
+      }
+      .rankicon{font-size:74px;line-height:1.15}
+      .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:40}
+      .confetti i{position:absolute;top:-16px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+      @keyframes fall{to{transform:translateY(110dvh) rotate(720deg)}}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- HOME -->
+      <section id="screen-home" class="screen active">
+        <div class="dossier">
+          <div class="stamp">Top Secret</div>
+          <div class="eyebrow">Two phones &middot; One secret</div>
+          <h1>Spy <span class="hl">Code</span> Breakers</h1>
+          <p class="tagline">One phone gets the coded message. The other gets the decoder key. Talk each other through cracking it before time runs out!</p>
+          <div class="sample" aria-hidden="true">
+            <div class="tile"><span class="sym">&#9733;</span><span class="nm">star</span></div>
+            <div class="tile"><span class="sym">&#9790;</span><span class="nm">moon</span></div>
+            <div class="tile"><span class="sym">&#9650;</span><span class="nm">triangle</span></div>
+            <span class="eq">=</span>
+            <span class="word">THE</span>
+          </div>
+        </div>
+
+        <div class="stack">
+          <button class="btn btn-gold" id="btn-create" type="button">Create a Room</button>
+          <div class="orline">OR JOIN YOUR PARTNER</div>
+          <div class="joinrow">
+            <input id="join-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="4-letter room code" />
+            <button class="btn btn-teal" id="btn-join" type="button">Join</button>
+          </div>
+          <button class="btn btn-ghost" id="btn-solo" type="button">Practice Solo (one phone)</button>
+        </div>
+        <div class="status" id="home-status" role="status"></div>
+
+        <div class="how">
+          <h2>How to play</h2>
+          <ol>
+            <li><span class="n">1</span><span>One phone taps <b>Create a Room</b> and gets a 4-letter code. The other phone types that code in and taps <b>Join</b>.</span></li>
+            <li><span class="n">2</span><span>The <b>Agent</b> reads the symbols out loud: &ldquo;star, moon, triangle&hellip;&rdquo; <b>HQ</b> looks each one up in the decoder key and shouts the letter back.</span></li>
+            <li><span class="n">3</span><span>The Agent taps in the letters and hits <b>Decode It!</b> before the timer runs out. Wrong guesses cost 8 seconds!</span></li>
+            <li><span class="n">4</span><span>6 missions, and you <b>swap roles every round</b> &mdash; so both of you get to be the Agent and HQ.</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- WAITING (host) -->
+      <section id="screen-wait" class="screen">
+        <div class="dossier" style="text-align:center">
+          <div class="eyebrow">Your room code</div>
+          <div class="bigcode" id="wait-code">----</div>
+          <p class="waitnote">Tell your partner to open this game on their phone,<br />type in this code, and tap <b>Join</b>.</p>
+          <p class="waitnote pulse" id="wait-status">Waiting for your partner&hellip;</p>
+        </div>
+        <div class="stack">
+          <button class="btn btn-ghost" id="btn-cancel-wait" type="button">Cancel</button>
+        </div>
+      </section>
+
+      <!-- GAME -->
+      <section id="screen-game" class="screen">
+        <div class="topbar">
+          <span class="pill" id="pill-mission">Mission 1/6</span>
+          <div class="timerwrap"><div class="timerbar"><div class="timerfill" id="timer-fill"></div></div></div>
+          <span class="timernum" id="timer-num">0:00</span>
+          <span class="pill">Score <b id="pill-score">0</b></span>
+        </div>
+
+        <div class="rolecard" id="role-card">
+          <div class="rolebanner">
+            <span class="roleicon" id="role-icon" aria-hidden="true">&#128373;&#65038;</span>
+            <span class="rolename" id="role-name">You are the Agent</span>
+          </div>
+          <p class="rolejob" id="role-job"></p>
+
+          <div id="agent-view">
+            <div class="coded" id="coded"></div>
+            <div class="slots" id="slots"></div>
+            <div class="keyboard" id="keyboard"></div>
+          </div>
+
+          <div id="decoder-view" style="display:none">
+            <div class="keygrid" id="keygrid"></div>
+            <div class="progressdots" id="progress-dots"></div>
+            <div class="progresslabel" id="progress-label">Your partner hasn&rsquo;t typed any letters yet</div>
+          </div>
+
+          <div class="feedback" id="feedback" role="status"></div>
+        </div>
+
+        <div class="gamerow">
+          <button class="btn btn-gold" id="btn-submit" type="button" disabled>Decode It!</button>
+          <button class="nudgebtn" id="btn-nudge" type="button">&#128227; Say it again!</button>
+          <button class="btn btn-ghost" id="btn-quit" type="button">Quit mission</button>
+        </div>
+      </section>
+
+      <!-- RESULT -->
+      <section id="screen-result" class="screen">
+        <div class="dossier resultcard">
+          <div class="eyebrow" id="result-eyebrow">Mission 1 complete</div>
+          <div><span class="bigstamp" id="result-stamp">Decoded!</span></div>
+          <div class="answerline" id="result-answer"></div>
+          <p class="pointsline" id="result-points"></p>
+          <div class="swapnote" id="result-swap"></div>
+        </div>
+        <div class="stack">
+          <button class="btn btn-gold" id="btn-next" type="button">Next Mission</button>
+          <button class="btn btn-ghost" id="btn-result-home" type="button">Back to start</button>
+        </div>
+        <div class="status" id="result-status" role="status"></div>
+      </section>
+
+      <!-- FINAL -->
+      <section id="screen-final" class="screen">
+        <div class="dossier resultcard">
+          <div class="eyebrow">All missions complete</div>
+          <div class="rankicon" id="final-icon" aria-hidden="true">&#127942;</div>
+          <div class="rolename" id="final-rank">Master Spy</div>
+          <p class="pointsline" id="final-stats"></p>
+          <div class="swapnote" id="final-note"></div>
+        </div>
+        <div class="stack">
+          <button class="btn btn-gold" id="btn-again" type="button">Play Again</button>
+          <button class="btn btn-ghost" id="btn-final-home" type="button">Back to start</button>
+        </div>
+        <div class="status" id="final-status" role="status"></div>
+      </section>
+
+    </div>
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+      var PEER_PREFIX = "spy-code-breakers-v1-";
+      var TOTAL_ROUNDS = 6;
+      var WRONG_PENALTY_MS = 8000;
+
+      var SYMBOLS = [
+        ["\u2605","star"],["\u263E","moon"],["\u2600","sun"],["\u2665","heart"],
+        ["\u25C6","diamond"],["\u25CF","circle"],["\u25A0","square"],["\u25B2","triangle"],
+        ["\u26A1","bolt"],["\u2691","flag"],["\u265B","crown"],["\u273F","flower"],
+        ["\u2744","snow"],["\u2693","anchor"],["\u266A","music"],["\u2601","cloud"],
+        ["\u271A","cross"],["\u2B22","hexagon"],["\u2660","spade"],["\u2663","club"],
+        ["\u2708","plane"],["\u2602","umbrella"],["\u2699","gear"],["\u2702","scissors"],
+        ["\u260E","phone"],["\u2318","clover"]
+      ];
+
+      var PHRASES = [
+        ["MEET AT DAWN","THE CAT IS OUT","FIND THE KEY","OPEN THE GATE",
+         "RUN TO THE PARK","THE DOG CAN FLY","HIDE THE MAP","FEED THE FISH"],
+        ["THE EAGLE HAS LANDED","SECRET AGENT ON DUTY","THE TREASURE IS BURIED",
+         "MEET ME BY THE RIVER","DO NOT PRESS THE BUTTON","THE ROBOT ATE MY HOMEWORK",
+         "THE BRIDGE IS WATCHED","A SPY IS IN THE KITCHEN"],
+        ["THE MOON CHEESE IS MISSING","AGENT BANANA IS UNDERCOVER",
+         "THE SECRET MAP IS IN THE CAKE","THE PENGUINS KNOW THE PASSWORD",
+         "THE GOLDEN SOCKS ARE HIDDEN","CAPTAIN NOODLE HAS ESCAPED",
+         "THE INVISIBLE CAR IS PARKED OUTSIDE","GRANDMA IS A SECRET AGENT"]
+      ];
+
+      function $(id){ return document.getElementById(id); }
+      function num(v){ var n = Number(v); return isFinite(n) ? Math.round(n) : 0; }
+      function shuffle(a){
+        a = a.slice();
+        for (var i = a.length - 1; i > 0; i--){
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+      function showScreen(id){
+        var screens = document.querySelectorAll(".screen");
+        for (var i = 0; i < screens.length; i++) screens[i].classList.remove("active");
+        $(id).classList.add("active");
+        window.scrollTo(0, 0);
+      }
+      var toastTimer = null;
+      function toast(msg){
+        var t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        if (navigator.vibrate) navigator.vibrate(120);
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2400);
+      }
+
+      /* ---------- sound ---------- */
+      var audioCtx = null;
+      function beep(freq, dur, type){
+        try{
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = type || "sine"; o.frequency.value = freq;
+          g.gain.setValueAtTime(0.14, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(); o.stop(audioCtx.currentTime + dur);
+        }catch(e){}
+      }
+      function sndGood(){ beep(660,.14); setTimeout(function(){beep(880,.14);},120); setTimeout(function(){beep(1320,.22);},240); }
+      function sndBad(){ beep(180,.28,"sawtooth"); }
+      function sndTick(){ beep(1050,.06,"square"); }
+
+      /* ---------- state ---------- */
+      var mode = null;            // "host" | "guest" | "solo"
+      var peer = null, conn = null, roomCode = "";
+      var round = 0, score = 0, solved = 0, streak = 0;
+      var role = "agent";         // "agent" | "decoder" | "solo"
+      var answer = "";            // host + solo only
+      var letterCount = 0;
+      var wordLengths = [];
+      var typed = "";
+      var roundActive = false;
+      var endAt = 0, durationMs = 0, timerInt = null, lastTickSec = -1;
+      var usedPhrases = {};
+      var guestReady = false;
+
+      function send(obj){
+        if (conn && conn.open){
+          try{ conn.send(obj); }catch(e){}
+        }
+      }
+
+      /* ---------- rendering a round ---------- */
+      function ensureLayout(){
+        var card = $("role-card"), agent = $("agent-view"), decoder = $("decoder-view");
+        if (role === "solo"){
+          agent.insertBefore(decoder, $("keyboard"));
+        } else if (decoder.parentNode !== card){
+          card.insertBefore(decoder, $("feedback"));
+        }
+      }
+
+      function renderRound(data){
+        round = num(data.round);
+        score = num(data.score);
+        role = (data.role === "decoder" || data.role === "solo") ? data.role : "agent";
+        letterCount = Math.max(0, num(data.letterCount));
+        wordLengths = Array.isArray(data.wordLengths) ? data.wordLengths.map(function(n){ return Math.max(0, num(n)); }) : [];
+        typed = "";
+        roundActive = true;
+        durationMs = Math.max(0, num(data.durationMs));
+        lastTickSec = -1;
+
+        $("pill-mission").textContent = (mode === "solo" ? "Training " : "Mission ") + round + "/" + TOTAL_ROUNDS;
+        $("pill-score").textContent = score;
+        $("feedback").textContent = "";
+        $("feedback").className = "feedback";
+        $("result-status").textContent = "";
+        $("final-status").textContent = "";
+
+        if (role === "agent"){
+          $("role-icon").innerHTML = "&#128373;&#65038;";
+          $("role-name").textContent = "You are the AGENT";
+          $("role-job").innerHTML = "Read the symbols <b>out loud</b> to your partner, one at a time. Tap in each letter HQ shouts back, then hit <b>Decode It!</b>";
+        } else if (role === "decoder"){
+          $("role-icon").innerHTML = "&#128225;";
+          $("role-name").textContent = "You are HQ";
+          $("role-job").innerHTML = "Your partner reads symbols out loud. Find each one in your <b>decoder key</b> and shout the letter back. You can't see the coded message!";
+        } else {
+          $("role-icon").innerHTML = "&#127891;";
+          $("role-name").textContent = "Solo Training";
+          $("role-job").innerHTML = "You get <b>both</b> the coded message and the decoder key. Crack it before the timer runs out!";
+        }
+
+        ensureLayout();
+        $("agent-view").style.display = (role === "decoder") ? "none" : "block";
+        $("decoder-view").style.display = (role === "agent") ? "none" : "block";
+        $("btn-submit").style.display = (role === "decoder") ? "none" : "block";
+        $("btn-nudge").style.display = (mode === "solo") ? "none" : "block";
+        $("btn-nudge").disabled = false;
+        $("btn-nudge").innerHTML = (role === "agent")
+          ? "&#128227; Ask HQ to say it again!"
+          : "&#128227; Ask the Agent to say it again!";
+        $("progress-dots").style.display = (role === "solo") ? "none" : "flex";
+        $("progress-label").style.display = (role === "solo") ? "none" : "block";
+
+        if (Array.isArray(data.coded)) renderCoded(data.coded);
+        if (Array.isArray(data.key)) renderKey(data.key);
+        renderSlots([]);
+        renderProgress(0);
+        updateSubmitBtn();
+        showScreen("screen-game");
+        startTimer();
+      }
+
+      function renderCoded(words){
+        var box = $("coded");
+        box.innerHTML = "";
+        words.forEach(function(word){
+          var w = document.createElement("div");
+          w.className = "word";
+          word.forEach(function(cell){
+            var t = document.createElement("div");
+            t.className = "tile";
+            var s = document.createElement("span"); s.className = "sym"; s.textContent = cell.s;
+            var n = document.createElement("span"); n.className = "nm"; n.textContent = cell.n;
+            t.appendChild(s); t.appendChild(n);
+            w.appendChild(t);
+          });
+          box.appendChild(w);
+        });
+      }
+
+      function renderKey(key){
+        var box = $("keygrid");
+        box.innerHTML = "";
+        key.forEach(function(cell){
+          var c = document.createElement("div");
+          c.className = "keycard";
+          var s = document.createElement("div"); s.className = "sym"; s.textContent = cell.s;
+          var n = document.createElement("div"); n.className = "nm"; n.textContent = cell.n;
+          var a = document.createElement("div"); a.className = "arrow"; a.textContent = "\u2193";
+          var l = document.createElement("div"); l.className = "letter"; l.textContent = cell.l;
+          c.appendChild(s); c.appendChild(n); c.appendChild(a); c.appendChild(l);
+          box.appendChild(c);
+        });
+      }
+
+      function renderSlots(wrongPositions){
+        var box = $("slots");
+        box.innerHTML = "";
+        var idx = 0;
+        wordLengths.forEach(function(len){
+          var w = document.createElement("div");
+          w.className = "word";
+          for (var i = 0; i < len; i++){
+            var slot = document.createElement("div");
+            slot.className = "slot";
+            if (idx < typed.length){
+              slot.textContent = typed[idx];
+              slot.classList.add("filled");
+              if (wrongPositions && wrongPositions.indexOf(idx) !== -1) slot.classList.add("wrong");
+            } else if (idx === typed.length && roundActive){
+              slot.classList.add("next");
+            }
+            w.appendChild(slot);
+            idx++;
+          }
+          box.appendChild(w);
+        });
+      }
+
+      function renderProgress(count){
+        count = Math.max(0, Math.min(letterCount, num(count)));
+        var box = $("progress-dots");
+        box.innerHTML = "";
+        for (var i = 0; i < letterCount; i++){
+          var d = document.createElement("span");
+          d.className = "dot" + (i < count ? " on" : "");
+          box.appendChild(d);
+        }
+        $("progress-label").textContent = count === 0
+          ? "Your partner hasn't typed any letters yet"
+          : "Your partner has typed " + count + " of " + letterCount + " letters";
+      }
+
+      function updateSubmitBtn(){
+        $("btn-submit").disabled = !(roundActive && typed.length === letterCount && letterCount > 0);
+      }
+
+      function setFeedback(msg, good){
+        var f = $("feedback");
+        f.textContent = msg;
+        f.className = "feedback" + (good ? " good" : "");
+      }
+
+      /* ---------- timer ---------- */
+      function fmtTime(ms){
+        var sec = Math.max(0, Math.ceil(ms / 1000));
+        return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
+      }
+      function drawTimer(){
+        var left = Math.max(0, endAt - Date.now());
+        var pct = durationMs > 0 ? (left / durationMs) * 100 : 0;
+        var fill = $("timer-fill"), num = $("timer-num");
+        fill.style.width = Math.min(100, pct) + "%";
+        var low = left <= 15000 && roundActive;
+        fill.className = "timerfill" + (low ? " low" : "");
+        num.className = "timernum" + (low ? " low" : "");
+        num.textContent = fmtTime(left);
+        var sec = Math.ceil(left / 1000);
+        if (roundActive && sec <= 5 && sec > 0 && sec !== lastTickSec){
+          lastTickSec = sec;
+          sndTick();
+        }
+        return left;
+      }
+      function startTimer(){
+        stopTimer();
+        endAt = Date.now() + durationMs;
+        drawTimer();
+        timerInt = setInterval(function(){
+          var left = drawTimer();
+          if (left <= 0 && roundActive){
+            if (mode === "guest"){
+              roundActive = false;
+              setFeedback("Time's up! Waiting for HQ to confirm\u2026", false);
+              updateSubmitBtn();
+            } else {
+              endRound(false, 0);
+            }
+          }
+        }, 150);
+      }
+      function stopTimer(){
+        if (timerInt){ clearInterval(timerInt); timerInt = null; }
+      }
+
+      /* ---------- round generation (host + solo) ---------- */
+      function buildRoundData(){
+        var tier = round <= 2 ? 0 : (round <= 4 ? 1 : 2);
+        var pool = PHRASES[tier].filter(function(p){ return !usedPhrases[p]; });
+        if (!pool.length) pool = PHRASES[tier];
+        var phrase = pool[Math.floor(Math.random() * pool.length)];
+        usedPhrases[phrase] = true;
+        answer = phrase;
+
+        var letters = [];
+        phrase.replace(/[^A-Z]/g, "").split("").forEach(function(ch){
+          if (letters.indexOf(ch) === -1) letters.push(ch);
+        });
+        var syms = shuffle(SYMBOLS);
+        var map = {};
+        letters.forEach(function(ch, i){ map[ch] = syms[i]; });
+
+        var coded = phrase.split(" ").map(function(word){
+          return word.split("").map(function(ch){
+            return { s: map[ch][0], n: map[ch][1] };
+          });
+        });
+
+        var key = letters.map(function(ch){
+          return { s: map[ch][0], n: map[ch][1], l: ch };
+        });
+        if (round >= 3){
+          var decoys = round >= 5 ? 6 : 4;
+          var unusedLetters = shuffle("ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").filter(function(ch){
+            return letters.indexOf(ch) === -1;
+          }));
+          for (var i = 0; i < decoys && i < unusedLetters.length; i++){
+            var sym = syms[letters.length + i];
+            if (sym) key.push({ s: sym[0], n: sym[1], l: unusedLetters[i] });
+          }
+        }
+        key = shuffle(key);
+
+        var count = phrase.replace(/[^A-Z]/g, "").length;
+        var factor = [7.5, 7, 6.5, 6, 5.5, 5][round - 1] || 5;
+        var secs = Math.min(150, Math.max(60, Math.round(count * factor + 25)));
+
+        return {
+          coded: coded,
+          key: key,
+          letterCount: count,
+          wordLengths: phrase.split(" ").map(function(w){ return w.length; }),
+          durationMs: secs * 1000
+        };
+      }
+
+      function startNextRound(){
+        round++;
+        var data = buildRoundData();
+        if (mode === "solo"){
+          renderRound({
+            round: round, score: score, role: "solo",
+            coded: data.coded, key: data.key,
+            letterCount: data.letterCount, wordLengths: data.wordLengths,
+            durationMs: data.durationMs
+          });
+          return;
+        }
+        var hostRole = (round % 2 === 1) ? "agent" : "decoder";
+        var guestRole = (hostRole === "agent") ? "decoder" : "agent";
+        send({
+          t: "round", round: round, score: score, role: guestRole,
+          coded: guestRole === "agent" ? data.coded : null,
+          key: guestRole === "decoder" ? data.key : null,
+          letterCount: data.letterCount, wordLengths: data.wordLengths,
+          durationMs: data.durationMs
+        });
+        renderRound({
+          round: round, score: score, role: hostRole,
+          coded: hostRole === "agent" ? data.coded : null,
+          key: hostRole === "decoder" ? data.key : null,
+          letterCount: data.letterCount, wordLengths: data.wordLengths,
+          durationMs: data.durationMs
+        });
+      }
+
+      function startGame(){
+        round = 0; score = 0; solved = 0; streak = 0;
+        usedPhrases = {};
+        startNextRound();
+      }
+
+      /* ---------- guessing ---------- */
+      function answerLetters(){ return answer.replace(/[^A-Z]/g, ""); }
+
+      function validateGuess(guess){
+        if (!roundActive) return;
+        var target = answerLetters();
+        if (guess === target){
+          var timeLeftSec = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+          var points = 100 + timeLeftSec * 2 + (round - 1) * 20 + streak * 25;
+          streak++;
+          solved++;
+          score += points;
+          endRound(true, points);
+          return;
+        }
+        streak = 0;
+        var wrong = [];
+        for (var i = 0; i < target.length; i++){
+          if (guess[i] !== target[i]) wrong.push(i);
+        }
+        endAt -= WRONG_PENALTY_MS;
+        var left = drawTimer();
+        var msg = wrong.length + (wrong.length === 1 ? " letter is" : " letters are") +
+                  " wrong! \u22128 seconds";
+        setFeedback(msg, false);
+        if (role !== "decoder") renderSlots(wrong);
+        $("role-card").classList.remove("shake");
+        void $("role-card").offsetWidth;
+        $("role-card").classList.add("shake");
+        sndBad();
+        if (mode === "host"){
+          send({ t: "wrong", wrongCount: wrong.length, positions: wrong, msLeft: Math.max(0, endAt - Date.now()) });
+        }
+        updateSubmitBtn();
+        if (left <= 0) endRound(false, 0);
+      }
+
+      function submitGuess(){
+        if (!roundActive || typed.length !== letterCount) return;
+        if (mode === "guest"){
+          $("btn-submit").disabled = true;
+          setFeedback("Checking with HQ\u2026", true);
+          send({ t: "submit", guess: typed });
+        } else {
+          validateGuess(typed);
+        }
+      }
+
+      function endRound(success, points){
+        if (!roundActive && mode !== "guest") return;
+        roundActive = false;
+        stopTimer();
+        drawTimer();
+        if (mode === "host"){
+          send({ t: "result", success: success, answer: answer, points: points, score: score, round: round });
+        }
+        showResult(success, answer, points);
+      }
+
+      function showResult(success, ans, points){
+        points = num(points);
+        score = num(score);
+        roundActive = false;
+        stopTimer();
+        $("result-eyebrow").textContent = "Mission " + round + " of " + TOTAL_ROUNDS + (success ? " complete" : " failed");
+        var stamp = $("result-stamp");
+        stamp.textContent = success ? "Decoded!" : "Time's Up!";
+        stamp.className = "bigstamp" + (success ? "" : " fail");
+        $("result-answer").textContent = "\u201C" + ans + "\u201D";
+        $("result-points").innerHTML = success
+          ? "+" + points + " points &middot; Team score <b>" + score + "</b>"
+          : "No points this time &middot; Team score <b>" + score + "</b>";
+        if (round < TOTAL_ROUNDS){
+          if (mode === "solo"){
+            $("result-swap").textContent = "Next training mission gets trickier \u2014 longer message, less time per letter!";
+          } else {
+            var nextRole = (role === "agent") ? "HQ (decoder key)" : "the AGENT (coded message)";
+            $("result-swap").innerHTML = "&#128260; <b>Swap!</b> Next mission, you will be " + nextRole + ".";
+          }
+          $("btn-next").textContent = "Next Mission";
+        } else {
+          $("result-swap").textContent = "That was the last mission, agents!";
+          $("btn-next").textContent = "See Final Rank";
+        }
+        $("btn-next").disabled = false;
+        $("result-status").textContent = "";
+        showScreen("screen-result");
+        if (success){ sndGood(); confetti(); } else { sndBad(); }
+      }
+
+      function rankFor(solvedCount){
+        if (solvedCount >= 6) return ["\uD83C\uDFC6", "Master Spies", "Every single code cracked. HQ is very impressed!"];
+        if (solvedCount === 5) return ["\uD83D\uDD75\uFE0F", "Elite Agents", "Nearly perfect \u2014 the enemy never stood a chance."];
+        if (solvedCount >= 3) return ["\uD83D\uDD11", "Code Breakers", "Solid spy work. A little more practice and you'll be unstoppable."];
+        if (solvedCount >= 1) return ["\uD83C\uDF31", "Rookie Agents", "Every master spy started somewhere. Run it back!"];
+        return ["\uD83D\uDCAA", "Agents in Training", "Those codes were tough! Talk faster and try again."];
+      }
+
+      function showFinal(finalScore, finalSolved){
+        score = num(finalScore); solved = num(finalSolved);
+        var r = rankFor(solved);
+        $("final-icon").textContent = r[0];
+        $("final-rank").textContent = (mode === "solo" && solved >= 3) ? r[1].replace(/ies$/, "y").replace(/s$/, "") : r[1];
+        $("final-stats").innerHTML = "Decoded <b>" + solved + " of " + TOTAL_ROUNDS + "</b> missions &middot; Final score <b>" + score + "</b>";
+        $("final-note").textContent = r[2];
+        $("btn-again").disabled = false;
+        $("final-status").textContent = "";
+        showScreen("screen-final");
+        if (solved >= 3) confetti();
+      }
+
+      function goFinal(){
+        if (mode === "host"){
+          send({ t: "final", score: score, solved: solved });
+        }
+        showFinal(score, solved);
+      }
+
+      function confetti(){
+        var box = document.createElement("div");
+        box.className = "confetti";
+        var colors = ["#e8a812", "#0d7a6f", "#c0392b", "#3b82f6", "#ffcf4d"];
+        for (var i = 0; i < 42; i++){
+          var p = document.createElement("i");
+          p.style.left = Math.random() * 100 + "vw";
+          p.style.background = colors[i % colors.length];
+          p.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+          p.style.animationDelay = (Math.random() * 0.5) + "s";
+          box.appendChild(p);
+        }
+        document.body.appendChild(box);
+        setTimeout(function(){ box.remove(); }, 4200);
+      }
+
+      /* ---------- typing ---------- */
+      function afterTypedChange(){
+        renderSlots([]);
+        updateSubmitBtn();
+        if (mode !== "solo" && role === "agent"){
+          send({ t: "progress", count: typed.length });
+        }
+      }
+      function typeLetter(ch){
+        if (!roundActive || role === "decoder") return;
+        if (typed.length >= letterCount) return;
+        typed += ch;
+        beep(520 + typed.length * 18, 0.05);
+        afterTypedChange();
+      }
+      function buildKeyboard(){
+        var kb = $("keyboard");
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function(ch){
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "keybtn"; b.textContent = ch;
+          b.setAttribute("aria-label", "Type letter " + ch);
+          b.addEventListener("click", function(){ typeLetter(ch); });
+          kb.appendChild(b);
+        });
+        var back = document.createElement("button");
+        back.type = "button"; back.className = "keybtn"; back.innerHTML = "&#9003;";
+        back.setAttribute("aria-label", "Delete last letter");
+        back.addEventListener("click", function(){
+          if (!roundActive || role === "decoder") return;
+          typed = typed.slice(0, -1);
+          afterTypedChange();
+        });
+        kb.appendChild(back);
+        var clear = document.createElement("button");
+        clear.type = "button"; clear.className = "keybtn"; clear.textContent = "Clear";
+        clear.style.fontSize = "13px";
+        clear.addEventListener("click", function(){
+          if (!roundActive || role === "decoder") return;
+          typed = "";
+          afterTypedChange();
+        });
+        kb.appendChild(clear);
+      }
+      buildKeyboard();
+      document.addEventListener("keydown", function(e){
+        if (!$("screen-game").classList.contains("active")) return;
+        if (/^[a-zA-Z]$/.test(e.key)) typeLetter(e.key.toUpperCase());
+        else if (e.key === "Backspace"){ typed = typed.slice(0, -1); afterTypedChange(); }
+        else if (e.key === "Enter") submitGuess();
+      });
+
+      /* ---------- networking ---------- */
+      function homeStatus(msg, ok){
+        var s = $("home-status");
+        s.textContent = msg || "";
+        s.className = "status" + (ok ? " ok" : "");
+      }
+      function cleanupPeer(){
+        stopTimer();
+        roundActive = false;
+        guestReady = false;
+        try{ if (conn) conn.close(); }catch(e){}
+        try{ if (peer) peer.destroy(); }catch(e){}
+        conn = null; peer = null; mode = null; roomCode = "";
+      }
+      function goHome(msg){
+        cleanupPeer();
+        showScreen("screen-home");
+        homeStatus(msg || "");
+      }
+      function randomCode(){
+        var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+        var code = "";
+        for (var i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        return code;
+      }
+      function peerAvailable(){
+        if (typeof Peer === "undefined"){
+          homeStatus("Couldn't load the connection helper. Check your internet, or practice solo!");
+          return false;
+        }
+        return true;
+      }
+
+      function setupConn(){
+        conn.on("open", function(){
+          if (mode === "host"){
+            guestReady = true;
+            $("wait-status").textContent = "Partner joined! Starting Mission 1\u2026";
+            $("wait-status").classList.remove("pulse");
+            sndGood();
+            setTimeout(function(){
+              if (mode === "host" && guestReady) startGame();
+            }, 800);
+          } else {
+            $("wait-status").textContent = "Connected! Waiting for Mission 1\u2026";
+          }
+        });
+        conn.on("data", handleData);
+        conn.on("close", function(){
+          if (mode) goHome("Your partner disconnected. Create or join a new room to play again.");
+        });
+        conn.on("error", function(){
+          if (mode) goHome("The connection hit a snag. Please try again.");
+        });
+      }
+
+      function createRoom(attempt){
+        if (!peerAvailable()) return;
+        cleanupPeer();
+        mode = "host";
+        roomCode = randomCode();
+        homeStatus("Creating your room\u2026", true);
+        peer = new Peer(PEER_PREFIX + roomCode);
+        peer.on("open", function(){
+          $("wait-code").textContent = roomCode;
+          $("wait-status").textContent = "Waiting for your partner\u2026";
+          $("wait-status").classList.add("pulse");
+          showScreen("screen-wait");
+          homeStatus("");
+        });
+        peer.on("connection", function(c){
+          if (conn && conn.open){ try{ c.close(); }catch(e){} return; }
+          conn = c;
+          setupConn();
+        });
+        peer.on("error", function(err){
+          if (err && err.type === "unavailable-id" && (attempt || 0) < 5){
+            try{ peer.destroy(); }catch(e){}
+            createRoom((attempt || 0) + 1);
+          } else if (mode === "host" && !guestReady){
+            goHome("Couldn't create a room. Check your internet and try again.");
+          }
+        });
+      }
+
+      function joinRoom(){
+        if (!peerAvailable()) return;
+        var code = $("join-code").value.toUpperCase().replace(/[^A-Z]/g, "");
+        if (code.length !== 4){
+          homeStatus("Type the 4-letter code from your partner's phone.");
+          return;
+        }
+        cleanupPeer();
+        mode = "guest";
+        roomCode = code;
+        homeStatus("Joining room " + code + "\u2026", true);
+        peer = new Peer();
+        var joinTimeout = setTimeout(function(){
+          if (mode === "guest" && !(conn && conn.open)){
+            goHome("Couldn't find room " + code + ". Check the code and make sure your partner's room is open.");
+          }
+        }, 9000);
+        peer.on("open", function(){
+          conn = peer.connect(PEER_PREFIX + code, { reliable: true });
+          setupConn();
+          conn.on("open", function(){ clearTimeout(joinTimeout); });
+          $("wait-code").textContent = code;
+          $("wait-status").textContent = "Connecting to your partner\u2026";
+          $("wait-status").classList.add("pulse");
+          showScreen("screen-wait");
+          homeStatus("");
+        });
+        peer.on("error", function(err){
+          clearTimeout(joinTimeout);
+          if (mode === "guest" && !(conn && conn.open)){
+            if (err && err.type === "peer-unavailable"){
+              goHome("Couldn't find room " + code + ". Check the code and try again.");
+            } else {
+              goHome("Couldn't join. Check your internet and try again.");
+            }
+          }
+        });
+      }
+
+      function handleData(data){
+        if (!data || !data.t) return;
+        if (data.t === "quit"){
+          goHome("Your partner left the game.");
+          return;
+        }
+        if (data.t === "nudge"){
+          toast(role === "agent"
+            ? "\uD83D\uDCE1 HQ says: \u201CSay the symbols again!\u201D"
+            : "\uD83D\uDD75\uFE0F The Agent says: \u201CSay that letter again!\u201D");
+          return;
+        }
+        if (mode === "host"){
+          if (data.t === "submit") validateGuess(String(data.guess || "").toUpperCase());
+          else if (data.t === "progress") renderProgress(data.count || 0);
+          else if (data.t === "next" && !roundActive){
+            if (round >= TOTAL_ROUNDS) goFinal(); else startNextRound();
+          }
+          else if (data.t === "again" && !roundActive) startGame();
+          return;
+        }
+        if (mode === "guest"){
+          if (data.t === "round"){
+            renderRound(data);
+          } else if (data.t === "progress"){
+            renderProgress(data.count || 0);
+          } else if (data.t === "wrong"){
+            var msLeft = Math.max(0, num(data.msLeft));
+            var wrongCount = Math.max(0, num(data.wrongCount));
+            endAt = Date.now() + msLeft;
+            durationMs = Math.max(durationMs, msLeft);
+            drawTimer();
+            setFeedback(wrongCount + (wrongCount === 1 ? " letter is" : " letters are") + " wrong! \u22128 seconds", false);
+            if (role === "agent") renderSlots(Array.isArray(data.positions) ? data.positions.map(num) : []);
+            $("role-card").classList.remove("shake");
+            void $("role-card").offsetWidth;
+            $("role-card").classList.add("shake");
+            sndBad();
+            updateSubmitBtn();
+          } else if (data.t === "result"){
+            score = data.score;
+            showResult(data.success, data.answer, data.points);
+          } else if (data.t === "final"){
+            showFinal(data.score, data.solved);
+          }
+        }
+      }
+
+      /* ---------- buttons ---------- */
+      $("btn-create").addEventListener("click", function(){ beep(700, .07); createRoom(0); });
+      $("btn-join").addEventListener("click", function(){ beep(700, .07); joinRoom(); });
+      $("join-code").addEventListener("input", function(){
+        this.value = this.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+      });
+      $("join-code").addEventListener("keydown", function(e){
+        if (e.key === "Enter") joinRoom();
+      });
+      $("btn-solo").addEventListener("click", function(){
+        cleanupPeer();
+        mode = "solo";
+        homeStatus("");
+        startGame();
+      });
+      $("btn-cancel-wait").addEventListener("click", function(){ goHome(""); });
+      $("btn-submit").addEventListener("click", submitGuess);
+      $("btn-nudge").addEventListener("click", function(){
+        send({ t: "nudge" });
+        toast("Nudge sent!");
+        var b = $("btn-nudge");
+        b.disabled = true;
+        setTimeout(function(){ b.disabled = false; }, 4000);
+      });
+      function leaveGame(){
+        send({ t: "quit" });
+        goHome("");
+      }
+      $("btn-quit").addEventListener("click", leaveGame);
+      $("btn-result-home").addEventListener("click", leaveGame);
+      $("btn-final-home").addEventListener("click", leaveGame);
+      $("btn-next").addEventListener("click", function(){
+        if (mode === "guest"){
+          $("btn-next").disabled = true;
+          $("result-status").textContent = "Waiting for your partner\u2026";
+          $("result-status").className = "status ok";
+          send({ t: "next" });
+        } else if (round >= TOTAL_ROUNDS){
+          goFinal();
+        } else {
+          startNextRound();
+        }
+      });
+      $("btn-again").addEventListener("click", function(){
+        if (mode === "guest"){
+          $("btn-again").disabled = true;
+          $("final-status").textContent = "Waiting for your partner\u2026";
+          $("final-status").className = "status ok";
+          send({ t: "again" });
+        } else {
+          startGame();
+        }
+      });
+    </script>
+  </body>
+</html>
